@@ -1,0 +1,87 @@
+// Billboards 2.5D: planos em pé, levemente inclinados para a câmera (que não gira).
+import * as THREE from 'three';
+
+export const PX = 64;            // pixels da arte por unidade do mundo
+export const INCLINACAO = 0.45;  // rad
+
+const folhas = {};
+
+/** Carrega a folha e mede onde estão os "pés" no 1º quadro (a arte tem margens grandes). */
+export async function carregarFolha(nome, largura) {
+  const img = new Image();
+  img.src = `./sprites/${nome}.png`;
+  await img.decode();
+  const w = largura ?? img.height, h = img.height;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const alfa = g.getImageData(0, 0, w, h).data;
+  let base = h - 1;
+  procura: for (; base > 0; base--)
+    for (let x = 0; x < w; x++) if (alfa[(base * w + x) * 4 + 3] > 200) break procura;
+  const tex = new THREE.Texture(img);
+  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide });
+  folhas[nome] = { img, tex, mat, w, h, quadros: Math.floor(img.width / w), margem: h - 1 - base };
+  return folhas[nome];
+}
+
+export class Billboard {
+  constructor(nome, escala = 1) {
+    this.mesh = new THREE.Group();
+    this.plano = new THREE.Mesh(new THREE.PlaneGeometry(1, 1));
+    this.plano.rotation.x = -INCLINACAO;
+    this.mesh.add(this.plano);
+    this.escala = escala;
+    this.tempo = Math.random() * 3;
+    this.lado = 1;
+    this.usar(nome);
+  }
+
+  usar(nome) {
+    if (this.nome === nome) return;
+    this.nome = nome;
+    const f = (this.folha = folhas[nome]);
+    const w = (f.w / PX) * this.escala, h = (f.h / PX) * this.escala;
+    this.plano.geometry.dispose();
+    this.plano.geometry = new THREE.PlaneGeometry(w, h);
+    this.plano.geometry.translate(0, h / 2 - (f.margem / PX) * this.escala, 0); // pés na origem
+    this.plano.material = f.mat;
+    this.quadro = -1;
+    this.animar(0);
+  }
+
+  animar(dt, fps = 9) {
+    this.tempo += dt;
+    const f = this.folha, q = Math.floor(this.tempo * fps) % f.quadros;
+    const chave = q * 2 + (this.lado > 0 ? 0 : 1);
+    if (chave === this.quadro) return;
+    this.quadro = chave;
+    const passo = f.w / f.img.width;
+    let u0 = q * passo, u1 = u0 + passo;
+    if (this.lado < 0) [u0, u1] = [u1, u0]; // espelha
+    const uv = this.plano.geometry.attributes.uv;
+    uv.setXY(0, u0, 1);
+    uv.setXY(1, u1, 1);
+    uv.setXY(2, u0, 0);
+    uv.setXY(3, u1, 0);
+    uv.needsUpdate = true;
+  }
+
+  /** Libera a geometria própria (o material é compartilhado pela folha). */
+  descartar() { this.plano.geometry.dispose(); }
+}
+
+/** Sombra redonda no chão: ajuda a ler a altura durante pulos. */
+const matSombra = new THREE.MeshBasicMaterial({ color: 0x10262a, transparent: true, opacity: 0.28, depthWrite: false });
+const geoSombra = new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2);
+export function sombra(raio) {
+  const m = new THREE.Mesh(geoSombra, matSombra);
+  m.scale.set(raio, 1, raio * 0.65);
+  return m;
+}

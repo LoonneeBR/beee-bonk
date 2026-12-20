@@ -1,0 +1,49 @@
+// Entrada unificada: teclado, mouse e toque viram { x, z, pular, lancar }.
+const teclas = new Set();
+const toque = { x: 0, z: 0 };
+let pediuPulo = false, pediuLance = false;
+
+export function iniciarEntrada(canvas) {
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    if (e.repeat) return;
+    teclas.add(e.code);
+    if (e.code === 'Space') pediuPulo = true;
+    if (e.code === 'KeyJ' || e.code === 'KeyK') pediuLance = true;
+  });
+  addEventListener('keyup', (e) => teclas.delete(e.code));
+  addEventListener('blur', () => teclas.clear());
+  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') pediuLance = true; });
+
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  const area = document.querySelector('#touch');
+  const base = document.querySelector('#stick'), pino = base.querySelector('i');
+  area.dataset.ativo = '1';
+  const mover = (e) => {
+    const r = base.getBoundingClientRect();
+    let x = (e.clientX - r.x - r.width / 2) / 45, z = (e.clientY - r.y - r.height / 2) / 45;
+    const m = Math.hypot(x, z);
+    if (m > 1) { x /= m; z /= m; }
+    toque.x = x;
+    toque.z = z;
+    pino.style.translate = `${x * 35}px ${z * 35}px`;
+  };
+  const soltar = () => { toque.x = toque.z = 0; pino.style.translate = ''; };
+  base.addEventListener('pointerdown', (e) => { base.setPointerCapture(e.pointerId); mover(e); });
+  base.addEventListener('pointermove', (e) => { if (base.hasPointerCapture(e.pointerId)) mover(e); });
+  base.addEventListener('pointerup', soltar);
+  base.addEventListener('pointercancel', soltar);
+  document.querySelector('#btnJump').addEventListener('pointerdown', () => { pediuPulo = true; });
+  document.querySelector('#btnThrow').addEventListener('pointerdown', () => { pediuLance = true; });
+}
+
+export function lerEntrada() {
+  const t = (a, b) => (teclas.has(a) || teclas.has(b) ? 1 : 0);
+  let x = t('KeyD', 'ArrowRight') - t('KeyA', 'ArrowLeft') + toque.x;
+  let z = t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp') + toque.z;
+  const m = Math.hypot(x, z);
+  if (m > 1) { x /= m; z /= m; }
+  const r = { x, z, pular: pediuPulo, lancar: pediuLance };
+  pediuPulo = pediuLance = false;
+  return r;
+}

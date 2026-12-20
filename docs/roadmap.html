@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roadmap — Bééé-Bonk</title>
+<style>
+  /* TOKENS: altere cores aqui */
+  :root { --fundo:#1f2d2e; --cartao:#f3e3c3; --tinta:#3b2a1f; --destaque:#e8613c; --ok:#3c8d4a; }
+  body { margin:0; padding:24px; background:var(--fundo); color:#fff; font:16px/1.5 system-ui, sans-serif; }
+  main { max-width:760px; margin:auto; }
+  progress { width:100%; height:16px; accent-color:var(--ok); }
+  ol { list-style:none; padding:0 0 0 20px; border-left:3px dashed var(--destaque); }
+  li { background:var(--cartao); color:var(--tinta); border-radius:12px; padding:4px 16px; margin:16px 0; }
+  .selo { display:inline-block; font-size:12px; font-weight:bold; border:2px solid var(--tinta); border-radius:8px; padding:0 8px; }
+  li.atual { outline:4px solid var(--destaque); animation:pulsa 2s infinite; }
+  @keyframes pulsa { 50% { outline-color:transparent; } }
+  @media (prefers-reduced-motion: reduce) { li.atual { animation:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bééé-Bonk</h1>
+  <p>Jogo 2.5D para a Vibe Jam Dezembro 2026: o rebanho é a arma.</p>
+  <p><b>Status:</b> Fase 1 aguardando aprovação · <b>Próximo passo:</b> jogar o protótipo e aprovar o controle e o bonk.</p>
+  <p><b>Concluído: 0%</b> (só contam fases aprovadas; 5 fases de peso igual)</p>
+  <progress value="0" max="5" aria-label="Fases aprovadas"></progress>
+  <ol id="fases"></ol>
+  <h2>Riscos</h2>
+  <p>Partidas ainda curtas (cerca de 3 min no teste automático); licença da arte a conferir; áudio e toque sem teste em aparelho real.</p>
+  <h2>Aprovações</h2>
+  <p>20/12: ideia aprovada para protótipo.</p>
+  <p>Legenda: NÃO INICIADA · AGUARDANDO APROVAÇÃO · APROVADA</p>
+</main>
+<script>
+  // Espelho do ROADMAP.md: atualize os dois juntos.
+  const fases = [
+    ['1. Protótipo', 'AGUARDANDO APROVAÇÃO', 'Ilha 2.5D, rebanho, arremesso, inimigos, curral, melhorias, som, toque', 'Depende de: nada', 'Aceite: você joga e aprova. Evidência: 4 testes, build, robô jogador, telas'],
+    ['2. Os 10 minutos', 'NÃO INICIADA', '3 ilhas, ovelhas especiais, chefes, progressão, tutorial', 'Depende de: Fase 1', ''],
+    ['3. Polimento', 'NÃO INICIADA', 'Efeitos, música, segredo do pato, volume', 'Depende de: Fase 2', ''],
+    ['4. Publicação', 'NÃO INICIADA', 'SDK VibeJam, hospedagem, capa, envio (meta 26/12)', 'Depende de: sua conta e ID vj_', ''],
+    ['5. Ajustes por feedback', 'NÃO INICIADA', 'Balanceamento e correções permitidas', 'Depende de: Fase 4', ''],
+  ];
+  document.querySelector('#fases').innerHTML = fases.map(([nome, st, ...linhas]) =>
+    `<li tabindex="0" class="${st.startsWith('AGUARD') ? 'atual' : ''}"><h3>${nome}</h3><span class="selo">${st}</span>${linhas.filter(Boolean).map((l) => `<p>${l}</p>`).join('')}</li>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Bééé-Bonk</title>
+  <!-- VIBEJAM: descomente e troque SEU_ID pelo ID vj_... (aparece em "Meus jogos")
+  <script src="https://vibejam.dev/sdk/v1/vibejam.js" data-game="SEU_ID" data-position="top-right" defer></script>
+  -->
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud" hidden>
+    <div class="chip" id="hearts"></div>
+    <div class="chip">Rebanho <b id="flock">0</b></div>
+    <div class="chip">No curral <b id="saved">0</b></div>
+    <div class="chip">Bonks <b id="bonks">0</b></div>
+  </div>
+  <div id="toast" role="status"></div>
+
+  <div id="touch" hidden>
+    <div id="stick"><i></i></div>
+    <button id="btnJump" type="button">Pular</button>
+    <button id="btnThrow" type="button">Bonk!</button>
+  </div>
+
+  <div class="panel" id="start">
+    <h1>Bééé-Bonk</h1>
+    <p>Seu rebanho é a sua arma.</p>
+    <p class="keys"><b>WASD</b> andar · <b>Espaço</b> pular · <b>J</b> ou clique: arremessar ovelha<br>
+      Encoste nas ovelhas para recrutar. Leve-as ao curral para ganhar melhorias.</p>
+    <button id="btnStart" type="button" disabled>Carregando…</button>
+    <p class="credit">Arte: Tiny Swords, por Pixel Frog</p>
+  </div>
+
+  <div class="panel" id="upgrade" hidden>
+    <h2>Escolha uma melhoria</h2>
+    <div id="cards"></div>
+  </div>
+
+  <div class="panel" id="over" hidden>
+    <h2>Os saqueadores venceram</h2>
+    <p id="summary"></p>
+    <button id="btnAgain" type="button">Jogar de novo</button>
+    <button id="btnReview" type="button" hidden>Avaliar ★</button>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

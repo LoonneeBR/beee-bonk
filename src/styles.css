@@ -1,0 +1,41 @@
+/* TOKENS VISUAIS — altere cores, fonte e espaçamentos aqui */
+:root {
+  --fundo: #47abaf;
+  --painel: #f3e3c3;
+  --tinta: #3b2a1f;
+  --botao: #e8613c;
+  --botao-borda: #8f2f1d;
+  --raio: 14px;
+  --espaco: 12px;
+  --fonte: "Trebuchet MS", system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--fundo); font-family: var(--fonte); color: var(--tinta); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+[hidden] { display: none !important; }
+
+/* HUD */
+#hud { position: fixed; top: var(--espaco); left: var(--espaco); display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.chip { background: var(--painel); border: 2px solid var(--tinta); border-radius: var(--raio); padding: 4px 10px; font-size: 15px; }
+#toast { position: fixed; top: 104px; left: 50%; translate: -50% 0; width: 90%; text-align: center; font-weight: bold; font-size: 22px; color: #fff; text-shadow: 0 2px 0 var(--tinta), 0 0 6px var(--tinta); pointer-events: none; }
+
+/* PAINÉIS (início, melhoria, fim) */
+.panel { position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: min(92vw, 520px); max-height: 92vh; overflow: auto; background: var(--painel); border: 4px solid var(--tinta); border-radius: var(--raio); padding: 24px; text-align: center; display: grid; gap: var(--espaco); }
+h1 { font-size: 44px; }
+.keys { font-size: 14px; line-height: 1.7; }
+.credit { font-size: 12px; opacity: .7; }
+
+/* BOTÃO PRIMÁRIO — altere cor, borda e hover aqui */
+button { font: bold 18px var(--fonte); color: #fff; background: var(--botao); border: 3px solid var(--botao-borda); border-radius: var(--raio); padding: 12px 18px; cursor: pointer; }
+button:hover { filter: brightness(1.1); }
+button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+button:disabled { opacity: .6; cursor: default; }
+#cards { display: grid; gap: var(--espaco); }
+#cards button small { display: block; font-weight: normal; font-size: 13px; }
+
+/* CONTROLES DE TOQUE */
+#touch > * { position: fixed; touch-action: none; user-select: none; }
+#stick { left: 24px; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; background: #fff4; border: 3px solid #fff8; }
+#stick i { position: absolute; left: 35px; top: 35px; width: 44px; height: 44px; border-radius: 50%; background: #fffc; }
+#btnThrow { right: 24px; bottom: 100px; width: 88px; height: 88px; border-radius: 50%; }
+#btnJump { right: 116px; bottom: 30px; width: 74px; height: 74px; border-radius: 50%; font-size: 14px; }
