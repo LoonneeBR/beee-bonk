@@ -86,8 +86,9 @@ export const PONTOS = {
   corrida: 0.1,           // +0,10 por corrida concluída (zera se uma corrida em andamento for abandonada pelo portal)
 };
 
-// Missão aleatória: leve X ovelhas ao curral antes do tempo acabar.
-export const MISSAO = { ouro: 20, segPorOvelha: 7, folga: 8, primeira: [40, 65], intervalo: [50, 80] };
+// Missão da Caveira: leve X ovelhas ao curral antes do tempo acabar.
+// alvo: sorteio de ovelhas pedidas; tempo = alvo x segPorOvelha + folga (ex.: 15 ovelhas em 30 s).
+export const MISSAO = { ouro: 40, alvo: [12, 15], segPorOvelha: 2, folga: 0, primeira: [40, 65], intervalo: [50, 80] };
 
 // Corrida: com o mapa todo liberado, passe por todas as torres aliadas antes do tempo acabar.
 export const CORRIDA = { minTorres: 3, raio: 1.3, folga: 6, fator: 1.5 };

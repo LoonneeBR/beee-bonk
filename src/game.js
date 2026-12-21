@@ -1036,7 +1036,7 @@ export function criarJogo(cena, ui, mundo) {
         ui.banner('Missão expirou', '#ff7b6b');
       }
     } else if ((estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe && !caveira) {
-      criarCaveira({ tipo: 'ovelhas', alvo: 3 + Math.floor(Math.random() * 3) }); // a Caveira oferece; o jogador aceita
+      criarCaveira({ tipo: 'ovelhas', alvo: Math.round(acaso(MISSAO.alvo[0], MISSAO.alvo[1])) }); // a Caveira oferece; o jogador aceita
     }
   }
 
