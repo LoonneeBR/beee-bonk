@@ -1,5 +1,6 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
-import { sortearMelhorias } from './logic.js';
+import { sortearMelhorias, comboMult, resumoPontos } from './logic.js';
+import { MISSAO } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
@@ -54,6 +55,14 @@ export function criarUI() {
       $('#flock').textContent = rebanho;
       $('#bonks').textContent = e.bonks;
       $('#moedas').textContent = e.moedas;
+      // combo (a partir de 2 acertos seguidos) e missão: só tocam no DOM quando o texto muda
+      const dizer = (id, texto) => { const n = $(id); if (n.textContent !== texto) n.textContent = texto; };
+      const combo = e.combo >= 2;
+      $('#combo').hidden = !combo;
+      if (combo) { dizer('#comboN', `COMBO x${comboMult(e.combo)}`); dizer('#comboHits', `${e.combo} acertos`); }
+      const m = e.missao;
+      $('#missao').hidden = !m;
+      if (m) { dizer('#missaoTxt', `Missão: ${m.feitas}/${m.alvo} ovelhas no curral`); dizer('#missaoSub', `${Math.max(0, Math.ceil(m.resta))}s · +${MISSAO.ouro} de ouro`); }
     },
     /** Vinheta vermelha sutil nas laterais quando o pastor leva dano. */
     flashDano() {
@@ -181,6 +190,8 @@ export function criarUI() {
       const p = $('#trajetoPastor');
       p.classList.toggle('morto', !venceu);
       nos[aqui].append(p);
+      const r = resumoPontos(e);
+      $('#notaFim').textContent = `Nota ${r.nota} · combo máx. x${comboMult(e.comboMax)} · bônus x${r.mult.toLocaleString('pt-BR')}`;
       contar($('#pontosGrande'), pontos);
       ui.mostrar('over');
     },

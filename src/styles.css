@@ -356,3 +356,13 @@ input { user-select: text; -webkit-user-select: text; }
   #loja.monge #lojaTitulo { font-size: 22px; }
   #loja.monge .carta img { width: 30px; height: 30px; }
 }
+
+/* EVENTOS NO HUD — combo e missão. Altere cores/tamanhos aqui. */
+#eventos { display: grid; justify-items: start; gap: 4px; margin: 4px 0 0 56px; }
+#combo b { font-size: 20px; color: #c2371f; text-shadow: 0 1px 0 #fff8; }
+#combo small, #missao small { display: block; font-size: 11px; color: #7a5a3a; font-weight: bold; }
+#missao { align-items: center; }
+#missao b { font-size: 13px; }
+#missao img { width: 26px; height: 26px; }
+#notaFim { font-style: normal; font-weight: bold; font-size: 13px; color: #7a5a3a; margin-top: 4px; text-align: center; }
+@media (max-width: 820px) { #eventos { margin-left: 38px; } #combo b { font-size: 15px; } #missao b { font-size: 11px; } #missao img { width: 20px; height: 20px; } }

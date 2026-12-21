@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, pontuar, inserirNoRank, limparNome } from '../src/logic.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, pontuar, comboMult, notaFileira, bonusVidas, resumoPontos, inserirNoRank, limparNome } from '../src/logic.js';
 import { MAPA, MELHORIAS } from '../src/config.js';
 
 test('altura: água, grama e platô', () => {
@@ -56,7 +56,7 @@ test('melhorias respeitam o limite', () => {
 });
 
 test('ranking ordena, limita a 10 e informa a posição', () => {
-  assert.equal(pontuar({ salvos: 2, bonks: 3, tempo: 10.9 }), 45);
+  assert.equal(pontuar({ salvos: 2, pontosAbate: 15, tempo: 10.9, fileiraMax: 0, vidasCompradas: 3 }), 45);
   const cheio = Array.from({ length: 10 }, (_, i) => ({ pontos: 100 - i }));
   assert.equal(inserirNoRank(cheio, { pontos: 500 }).posicao, 0);
   assert.equal(inserirNoRank(cheio, { pontos: 1 }).posicao, -1);
@@ -161,4 +161,22 @@ test('nome do ranking: remove HTML/script, limita a 14 e nunca fica vazio', () =
   assert.equal(limparNome('<>"\';{}'), 'Pastor');
   assert.equal(limparNome(null), 'Pastor');
   assert.equal(limparNome('Loonnee_01'), 'Loonnee_01');
+});
+
+test('combo: multiplicador sobe com acertos seguidos', () => {
+  assert.deepEqual([1, 2, 3, 5, 6, 10, 15, 40].map(comboMult), [1, 1, 2, 2, 3, 4, 5, 5]);
+});
+
+test('nota da fileira e bônus de vidas', () => {
+  assert.deepEqual([0, 7, 8, 12, 17, 22, 30].map((n) => notaFileira(n).letra), ['-', '-', 'C', 'B', 'A', 'S', 'S']);
+  assert.equal(notaFileira(22).bonus, 0.2);
+  assert.deepEqual([0, 1, 2, 3, 9].map(bonusVidas), [0.3, 0.2, 0.1, 0, 0]);
+});
+
+test('pontuação final = base x (1 + nota + vidas)', () => {
+  const r = resumoPontos({ salvos: 10, pontosAbate: 200, douradas: 1, tempo: 100.7, fileiraMax: 22, vidasCompradas: 0 });
+  assert.equal(r.base, 100 + 200 + 100 + 100);
+  assert.equal(r.mult, 1.5);
+  assert.equal(r.total, 750);
+  assert.equal(r.nota, 'S');
 });

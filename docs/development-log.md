@@ -105,3 +105,12 @@
 - Regra: uma entrada por conta; só substitui se a pontuação for maior. Coluna `banido` para moderação manual.
 - Testado de verdade: token falso → 401; chamada direta das funções de escrita com a chave pública → "permission denied"; leitura do top pública funciona; no banco: 46 → 16 (não substitui) → 141 (substitui), outra conta e reuso de sessão rejeitados. 17 testes e build OK.
 - NÃO testado: caminho com login VibeJam real (precisa de uma conta logada) e se `/api/sdk/me` é aceito vindo do servidor. Se falhar, a função devolve 401 e o jogo cai para o ranking local.
+
+## 2026-12-21 — Eventos de mapa e nova pontuação
+- **Mina de ouro** (50% de chance a cada expansão comprada): `GoldMine_Active`; ao chegar a 7 tiles sai uma **ovelha dourada** que foge do pastor (3,6 tiles/s; o pastor base anda 4,2). Entregue no curral vale +100 pontos, e a mina vira `GoldMine_Destroyed`. A dourada nunca é arremessada.
+- **Combo**: acertos em até 3 s sobem o multiplicador (x2 em 3, x3 em 6, x4 em 10, x5 em 15); dano ou 3 s sem acertar zera. Multiplica o ponto do acerto (5) e do abate (10/15/30/200).
+- **Nota pela maior fileira** (S>=22 +0,20; A>=17 +0,15; B>=12 +0,10; C>=8 +0,05) e **bônus por não comprar vida** no comerciante (+0,30; cada compra de ensopado/coração tira 0,10). Multiplicador final = 1 + nota + vidas. Mostrado no game over.
+- **Missão aleatória**: leve 3-5 ovelhas ao curral em (7 s por ovelha + 8 s); recompensa 20 de ouro (ícone G_Idle). Primeira entre 40 e 65 s; depois a cada 50-80 s.
+- Servidor (migration v3 + Edge Function v2) repete a fórmula e valida plausibilidade. Números ajustáveis em `PONTOS`, `MISSAO` e `MINA` (`src/config.js`).
+- Testado: 20 testes unitários; no navegador: mina criada, ovelha dourada surge, foge, é capturada e entregue (mina fecha), missão cumprida (+20), combo subindo com arremessos reais, tela de game over sem rolagem; no banco: mesmo caso do teste JS dá 750 nos dois. NÃO testado: celular, balanceamento (ritmo da missão e dificuldade de pegar a dourada), envio real com login VibeJam.
+- Mudança de regra: a pontuação do ranking agora é outra (o tempo ainda soma 1 por segundo).

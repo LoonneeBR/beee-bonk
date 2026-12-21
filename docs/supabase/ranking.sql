@@ -33,3 +33,10 @@ revoke all on public.bonk_sessoes, public.bonk_ranking from anon, authenticated,
 --   substitui a linha da conta se a pontuação for MAIOR.
 -- bonk_ranking_top(p_limite): top público (até 50), ignora banidos.
 -- O corpo completo das 3 funções está na migration aplicada (list_migrations) e em docs/development-log.md.
+
+-- v3 (migration "bonk_pontuacao_v3"): colunas abates, pontos_abate, douradas, fileira, vidas_compradas e nova assinatura de
+-- bonk_enviar_pontuacao(..., p_abates, p_pontos_abate, p_douradas, p_fileira, p_vidas). O servidor valida a plausibilidade
+-- (abates <= 4 x bonks; pontos_abate <= 25 x bonks + 150 x abates + 3000; douradas <= min(salvos, 24)) e recalcula:
+--   base = salvos*10 + pontos_abate + douradas*100 + tempo
+--   mult = 1 + nota(fileira: S>=22 +0,20 | A>=17 +0,15 | B>=12 +0,10 | C>=8 +0,05) + max(0, 0,30 - 0,10 x vidas_compradas)
+--   pontos = floor(base x mult)        -- mesmas regras de src/config.js (PONTOS)

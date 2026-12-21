@@ -22,6 +22,11 @@
       <span class="chip" title="Moedas: compre terrenos, torre e dash"><img src="./ui/i_coin.png" alt="Moedas"><b id="moedas">0</b></span>
             <span class="chip" title="Bonks"><img src="./ui/i_hammer.png" alt="Bonks"><b id="bonks">0</b></span>
     </div>
+    <!-- eventos: combo de acertos e missão aleatória (aparecem só quando ativos) -->
+    <div id="eventos">
+      <div id="combo" class="chip" hidden><b id="comboN">x2</b><small id="comboHits"></small></div>
+      <div id="missao" class="chip" hidden><img src="./ui/g_idle.png" alt="Ouro"><span><b id="missaoTxt"></b><small id="missaoSub"></small></span></div>
+    </div>
   </div>
   <div id="chefeBox" hidden>
     <div id="chefeNome"></div>
@@ -172,7 +177,7 @@
     <div class="painel papel">
       <div id="overEsq" class="coluna">
         <p id="recorde" hidden></p>
-        <div id="placar"><small>PONTOS</small><b id="pontosGrande">0</b></div>
+        <div id="placar"><small>PONTOS</small><b id="pontosGrande">0</b><em id="notaFim"></em></div>
         <!-- trajeto: 3 torres (amarelo, vermelho, preto); o pastor fica onde a partida terminou -->
         <div id="trajeto" aria-label="Território onde a partida terminou">
           <div class="no" style="--cor:#f2c230"><i class="torre"></i><small>Amarelo</small></div>

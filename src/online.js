@@ -51,6 +51,7 @@ export const enviarPontuacao = (sessao, r) =>
   funcao({
     acao: 'enviar', sessao, salvos: r.salvos, bonks: r.bonks, tempo: Math.floor(r.tempo),
     territorio: r.territorio, dificuldade: r.dificuldade,
+    abates: r.abates, pontosAbate: r.pontosAbate, douradas: r.douradas, fileira: r.fileira, vidas: r.vidas,
   });
 
 /** Top global [{ nome, pontos, salvos, tempo }] ou null se estiver offline. */

@@ -1,7 +1,7 @@
 // Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
 import * as THREE from 'three';
-import { CFG, CAMPANHA, MELHORIAS, MAPA } from './config.js';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes } from './logic.js';
+import { CFG, CAMPANHA, MELHORIAS, MAPA, REGIOES, PONTOS, MISSAO, MINA } from './config.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult } from './logic.js';
 import { Billboard, Rotulo, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
 
@@ -36,7 +36,7 @@ export function criarJogo(cena, ui, mundo) {
   let pastor, trilha, mods, estado, curral = curralNo(0);
   let dificuldade = 'normal'; // 'normal' | 'dificil' (opção do jogador)
   const ondaAtual = () => ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, { ...terr(), dificil: dificuldade === 'dificil' });
-  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null;
+  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [];
 
   const terr = () => CAMPANHA.territorios[estado.territorio];
   /** Nome da folha de sprite do inimigo no território atual (ex.: raider_run_y). */
@@ -204,6 +204,8 @@ export function criarJogo(cena, ui, mundo) {
       if (c.mongeRot) { cena.remove(c.mongeRot.mesh); c.mongeRot.descartar(); }
     });
     for (const t of torres) { cena.remove(t.arqueiro.mesh); t.arqueiro.descartar(); }
+    minas.forEach((m) => { cena.remove(m.b.mesh, m.s); m.b.descartar(); });
+    minas = [];
     if (portal) removerPortal();
     if (chefe) { remover(chefe); chefe.rotulo.mesh.parent?.remove(chefe.rotulo.mesh); chefe.rotulo.descartar(); }
     ovelhas = [];
@@ -242,6 +244,7 @@ export function criarJogo(cena, ui, mundo) {
     estado = {
       tempo: 0, tempoTerr: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, vidaMax: CFG.coracoes, niveis: {}, nivel: 0,
       meta: CFG.metaMelhoria, onda: 4, recarga: 0, invencivel: 0, curralEspera: 0,
+      combo: 0, comboT: 0, comboMax: 0, abates: 0, pontosAbate: 0, douradas: 0, fileiraMax: 0, vidasCompradas: 0, missoes: 0, missao: null, missaoEm: acaso(...MISSAO.primeira),
       moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, loja: false, lojaTrava: false, lojaComprou: {},
     };
     pastor = ator('pawn_idle', CFG.inicio.x, CFG.inicio.z, 1, 0.35);
@@ -305,7 +308,9 @@ export function criarJogo(cena, ui, mundo) {
     estado.recarga = CFG.recargaArremesso;
     pastor.golpe = 0;
     const ib = fila.findIndex((x) => x.bomba); // a ovelha-bomba sai primeiro
-    const o = ib >= 0 ? fila.splice(ib, 1)[0] : fila.pop();
+    // a ovelha dourada nunca é arremessada: ela é entregue no curral
+    const ult = fila.map((x) => !x.dourada).lastIndexOf(true);
+    const o = ib >= 0 ? fila.splice(ib, 1)[0] : ult >= 0 ? fila.splice(ult, 1)[0] : null;
     if (!o) return marteladaSemOvelha();
     // mira automática no saqueador mais próximo (ou no chefe); sem alvo, vai para onde o pastor olha
     let alvo, menor = CFG.alcanceArremesso;
@@ -320,8 +325,24 @@ export function criarJogo(cena, ui, mundo) {
     som.lanca();
   }
 
+  /* ---------- combo e pontos ---------- */
+
+  /** Um acerto do pastor: sobe o combo (zera se ficar 3 s sem acertar ou levar dano) e pontua × combo. */
+  function acerto() {
+    estado.bonks++;
+    estado.combo++;
+    estado.comboT = PONTOS.janelaCombo;
+    estado.comboMax = Math.max(estado.comboMax, estado.combo);
+    estado.pontosAbate += PONTOS.acerto * comboMult(estado.combo);
+  }
+  function premiarAbate(valor) {
+    estado.abates++;
+    estado.pontosAbate += valor * comboMult(estado.combo);
+  }
+
   /** Empurra e fere um inimigo comum; solta moedas quando ele cai. Serve ao bonk e à torre. */
-  function golpear(s, nx, nz, forca, dano = 1) {
+  /** `credito`: o abate vale pontos (bonk e bomba do pastor; a torre não pontua). */
+  function golpear(s, nx, nz, forca, dano = 1, credito = false) {
     s.vx = nx * CFG.empurrao * forca;
     s.vz = nz * CFG.empurrao * forca;
     s.vy = 4;
@@ -331,6 +352,7 @@ export function criarJogo(cena, ui, mundo) {
     if (s.vida <= 0 && !s.pagou) {
       s.pagou = true;
       soltarMoedas(s.x, s.z, s.y, s.grande ? CAMPANHA.moedas.grandao : CAMPANHA.moedas[s.tipo]);
+      if (credito) premiarAbate(s.grande ? PONTOS.abate.grandao : PONTOS.abate[s.tipo] ?? PONTOS.abate.raider);
     }
     efeito('dust', s.x, s.y, s.z, 1.6 * forca);
   }
@@ -338,14 +360,15 @@ export function criarJogo(cena, ui, mundo) {
   function bonk(s, o) {
     const f = forcaDoBonk(fila.length) * mods.forca;
     const m = Math.hypot(o.vx, o.vz) || 1;
-    estado.bonks++;
+    acerto();
     som.bonk();
-    golpear(s, o.vx / m, o.vz / m, f);
+    golpear(s, o.vx / m, o.vz / m, f, 1, true);
   }
 
   function dano(s) {
     if (estado.invencivel > 0 || estado.dashT > 0) return;
     estado.vidas--;
+    estado.combo = 0; // levar dano quebra o combo
     estado.invencivel = CFG.invencivel;
     som.dano();
     ui.flashDano();
@@ -481,8 +504,15 @@ export function criarJogo(cena, ui, mundo) {
       o.pausa = acaso(1, 3);
       o.rumo = acaso(0, Math.PI * 2);
     }
-    const andando = o.pausa < 0 && o.rumo !== undefined;
-    if (andando) {
+    let fugindo = false;
+    if (o.dourada && recrutavel && dist(o, pastor) < MINA.fuga) { // ovelha dourada foge do pastor
+      const d = dist(o, pastor) || 1, k = (MINA.velDourada * dt) / d;
+      mover(o, (o.x - pastor.x) * k, (o.z - pastor.z) * k);
+      o.sprite.lado = Math.sign(o.x - pastor.x) || 1;
+      fugindo = true;
+    }
+    const andando = fugindo || (o.pausa < 0 && o.rumo !== undefined);
+    if (andando && !fugindo) {
       mover(o, Math.cos(o.rumo) * 0.7 * dt, Math.sin(o.rumo) * 0.7 * dt);
       o.sprite.lado = Math.sign(Math.cos(o.rumo)) || 1;
     }
@@ -704,8 +734,10 @@ export function criarJogo(cena, ui, mundo) {
     efeito('dust', o.x, o.y, o.z, 1);
     {
       estado.salvos++;
+      if (estado.missao) estado.missao.feitas++;
       som.salvo();
-      novaOvelha();
+      if (o.dourada) fecharMina(o);
+      else novaOvelha();
       if (curralCheio()) ui.avisar('Curral cheio! Bom trabalho!');
     }
     if (estado.salvos >= estado.meta) {
@@ -783,8 +815,10 @@ export function criarJogo(cena, ui, mundo) {
       estado.compras[def.regiao] = true;
       mundo.abrir(def.regiao);
       construir(def.regiao);
+      if (Math.random() < MINA.chance) criarMina(def.regiao);
       for (let i = 0; i < 3; i++) novaOvelha(pastor); // ovelhas novas para a terra nova
-      ui.avisar(`Terreno ${def.nome} liberado: ${NOME_TIPO[estado.layout[def.regiao]]}!`);
+      ui.avisar(`Terreno ${def.nome} liberado: ${NOME_TIPO[estado.layout[def.regiao]]}!` + (minaNova ? ` Há uma mina de ouro aqui!` : ''));
+      minaNova = null;
       if (estado.expansoes === Object.keys(REGIOES_INFO).length) abrirPortal();
     } else if (def.papel === 'torre') {
       ativarTorre(def.regiao);
@@ -831,6 +865,75 @@ export function criarJogo(cena, ui, mundo) {
         p.espera = 0;
         p.avisou = false;
       }
+    }
+  }
+
+  /* ---------- mina de ouro e ovelha dourada ---------- */
+
+  /** Ao liberar um terreno, pode nascer uma mina; perto dela, sai uma ovelha dourada que foge do pastor. */
+  let minaNova = null; // nome do terreno que ganhou mina (avisado depois da mensagem do terreno)
+  function criarMina(regiao) {
+    const r = REGIOES[regiao], info = REGIOES_INFO[regiao];
+    for (let i = 0; i < 120; i++) {
+      const p = { x: acaso(r.x0 + 1.5, r.x1 - 1.5), z: acaso(r.z0 + 2, r.z1 - 1.5) };
+      if (alturaEm(MAPA, p.x, p.z) !== 0 || dentro(curral, p.x, p.z) || dist(p, info) < 3 || dist(p, pastor) < 4 || minas.some((m) => dist(m, p) < 4)) continue;
+      const b = new Billboard('goldmine_active', 0.6), s = sombra(0.9);
+      b.mesh.position.set(p.x, 0, p.z);
+      s.position.set(p.x, 0.02, p.z);
+      cena.add(b.mesh, s);
+      minas.push({ ...p, b, s, surgiu: false, ativa: true });
+      minaNova = info.nome;
+      return;
+    }
+  }
+  function atualizarMinas() {
+    for (const m of minas) {
+      if (m.surgiu || !m.ativa || dist(m, pastor) > MINA.despertar) continue;
+      m.surgiu = true;
+      const o = ator('sheep_idle', m.x, m.z + 0.9, 1, 0.3, '#ffd23f');
+      Object.assign(o, { modo: 'solta', pausa: 0, dourada: true, mina: m });
+      ovelhas.push(o);
+      efeito('dust', m.x, 0, m.z + 0.9, 1.8);
+      som.nivel();
+      ui.banner('Ovelha dourada!', '#ffd23f');
+      ui.avisar('Ela foge de você: encurrale e leve ao curral!');
+    }
+  }
+  /** Ovelha dourada entregue: pontos extras e a mina fecha. */
+  function fecharMina(o) {
+    estado.douradas++;
+    o.mina.ativa = false;
+    o.mina.b.usar('goldmine_destroyed');
+    efeito('explosao', o.mina.x, 0, o.mina.z, 1.4);
+    ui.banner(`+${PONTOS.dourada} pontos!`, '#ffd23f');
+  }
+
+  /* ---------- missão aleatória ---------- */
+
+  function atualizarMissao(dt) {
+    const m = estado.missao;
+    if (m) {
+      m.resta -= dt;
+      if (m.feitas >= m.alvo) {
+        estado.missao = null;
+        estado.missoes++;
+        estado.moedas += MISSAO.ouro;
+        estado.missaoEm = acaso(...MISSAO.intervalo);
+        som.compra();
+        const g = new Billboard('g_idle', 0.9); // o ouro sobe do curral
+        g.mesh.position.set(curral.x + curral.w / 2, 0.9, curral.z + curral.d / 2);
+        cena.add(g.mesh);
+        efeitos.push({ b: g, resta: 1.8, sobe: true });
+        ui.banner(`Missão cumprida! +${MISSAO.ouro} de ouro`, '#ffd23f');
+      } else if (m.resta <= 0) {
+        estado.missao = null;
+        estado.missaoEm = acaso(...MISSAO.intervalo);
+        ui.banner('Missão expirou', '#ff7b6b');
+      }
+    } else if ((estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe) {
+      const alvo = 3 + Math.floor(Math.random() * 3);
+      estado.missao = { alvo, feitas: 0, resta: alvo * MISSAO.segPorOvelha + MISSAO.folga };
+      ui.banner(`Missão: ${alvo} ovelhas em ${Math.round(estado.missao.resta)}s`, '#ffd23f');
     }
   }
 
@@ -966,6 +1069,7 @@ export function criarJogo(cena, ui, mundo) {
     const item = itensLoja().find((i) => i.id === id);
     if (!item || estado.moedas < item.custo) return false;
     estado.moedas -= item.custo;
+    if (id === 'cura' || id === 'coracao') estado.vidasCompradas++; // comprar vida reduz o bônus final
     if (id === 'cura') estado.vidas = Math.min(estado.vidaMax, estado.vidas + 1);
     else {
       estado.lojaComprou[id] = true;
@@ -1017,10 +1121,10 @@ export function criarJogo(cena, ui, mundo) {
     som.explosao();
     for (const s of [...saqueadores]) {
       const d = dist(s, o);
-      if (d < raio && s.vida > 0) golpear(s, (s.x - o.x) / (d || 1), (s.z - o.z) / (d || 1), 1.3, forca);
+      if (d < raio && s.vida > 0) golpear(s, (s.x - o.x) / (d || 1), (s.z - o.z) / (d || 1), 1.3, forca, true);
     }
     if (chefe && dist(chefe, o) < raio + 1) ferirChefe(forca);
-    estado.bonks++;
+    acerto();
     remover(o);
     ovelhas.splice(ovelhas.indexOf(o), 1);
   }
@@ -1126,7 +1230,7 @@ export function criarJogo(cena, ui, mundo) {
   function acertarChefe(o) {
     o.ultimo = chefe;
     if (o.bomba) return explodir(o);
-    estado.bonks++;
+    acerto();
     som.bonk();
     efeito('dust', chefe.x, chefe.y + 0.5, chefe.z, 1.8);
     ferirChefe(1);
@@ -1148,6 +1252,7 @@ export function criarJogo(cena, ui, mundo) {
     ui.chefe(info);
     if (chefe.vida > 0) return;
     chefe.fase = 'morto';
+    premiarAbate(PONTOS.abate.chefe);
     efeito('explosao', chefe.x, chefe.y, chefe.z, 2.6);
     som.vitoria();
     soltarMoedas(chefe.x, chefe.z, chefe.y + 0.5, CAMPANHA.moedas.chefe);
@@ -1245,12 +1350,15 @@ export function criarJogo(cena, ui, mundo) {
     get portal() { return portal; },
     get chefe() { return chefe; },
     get torres() { return torres; },
+    get minas() { return minas; },
     /** Um passo de simulação. Retorna true quando a partida acabou (derrota ou vitória). */
     passo(dt, inp) {
       estado.tempo += dt;
       estado.tempoTerr += dt;
       estado.invencivel -= dt;
       estado.onda -= dt;
+      if ((estado.comboT -= dt) <= 0) estado.combo = 0; // 3 s sem acertar quebra o combo
+      estado.fileiraMax = Math.max(estado.fileiraMax, fila.length);
       if (estado.onda <= 0) {
         const onda = ondaAtual();
         estado.onda = onda.intervalo;
@@ -1268,6 +1376,8 @@ export function criarJogo(cena, ui, mundo) {
       atualizarPontos(dt);
       atualizarLoja();
       atualizarBomba(dt);
+      atualizarMinas();
+      atualizarMissao(dt);
       atualizarPortal(dt);
       atualizarSetas();
       entregarNoCurral(dt);
@@ -1277,6 +1387,7 @@ export function criarJogo(cena, ui, mundo) {
       for (const e of [...efeitos]) {
         e.resta -= dt;
         e.b.animar(dt, 14);
+        if (e.sobe) e.b.mesh.position.y += dt * 1.1;
         if (e.resta <= 0) {
           cena.remove(e.b.mesh);
           e.b.descartar();

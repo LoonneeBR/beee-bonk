@@ -1,5 +1,5 @@
 // Regras puras (sem DOM nem Three.js), para poderem ser testadas com node --test.
-import { CURRAL, MELHORIAS, CAMPANHA } from './config.js';
+import { CURRAL, MELHORIAS, CAMPANHA, PONTOS } from './config.js';
 
 /** Altura do terreno em (x,z); null significa água. */
 export function alturaEm(mapa, x, z) {
@@ -91,7 +91,26 @@ export function limparNome(s) {
   return n || 'Pastor';
 }
 
-export const pontuar = (e) => e.salvos * 10 + e.bonks * 5 + Math.floor(e.tempo);
+/** Multiplicador do combo para N acertos seguidos (1 a 5). */
+export const comboMult = (n) => (PONTOS.combo.find(([de]) => n >= de) ?? [0, 1])[1];
+
+/** Nota (S/A/B/C) e bônus pela maior fileira de ovelhas; sem nota = '-'. */
+export function notaFileira(fileira) {
+  const [letra, , bonus] = PONTOS.notas.find(([, min]) => fileira >= min) ?? ['-', 0, 0];
+  return { letra, bonus };
+}
+
+/** Bônus por não comprar vida no comerciante (0,30 sem compras; cai 0,10 por compra; nunca negativo). */
+export const bonusVidas = (compras) => Math.max(0, Math.round((PONTOS.vidas.bonus - PONTOS.vidas.porCompra * compras) * 100) / 100);
+
+/** Detalhe da pontuação: base, multiplicador final e total (inteiro). */
+export function resumoPontos(e) {
+  const nota = notaFileira(e.fileiraMax ?? 0), bonusVida = bonusVidas(e.vidasCompradas ?? 0);
+  const base = (e.salvos ?? 0) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor(e.tempo ?? 0);
+  const mult = Math.round((1 + nota.bonus + bonusVida) * 100) / 100;
+  return { base, mult, nota: nota.letra, bonusNota: nota.bonus, bonusVida, total: Math.floor(base * mult) };
+}
+export const pontuar = (e) => resumoPontos(e).total;
 
 /** Insere o resultado no top 10; posicao é -1 quando não entrou. */
 export function inserirNoRank(rank, novo, limite = 10) {

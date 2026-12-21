@@ -69,3 +69,23 @@ export const CAMPANHA = {
     { id: 'k', nome: 'Preto', cor: '#3a3a46', vel: 1.2, teto: 6, grandao: 0.16, arqueiros: 2, chefeVida: 26, cansaco: 1.5 },
   ],
 };
+
+// Pontuação (o servidor repete estas regras em docs/supabase/ranking.sql: mude os dois juntos).
+export const PONTOS = {
+  entrega: 10,            // ovelha entregue no curral
+  acerto: 5,              // cada bonk acertado (multiplicado pelo combo)
+  abate: { raider: 10, archer: 15, grandao: 30, chefe: 200 }, // bônus por inimigo derrotado (também × combo)
+  dourada: 100,           // ovelha dourada entregue
+  janelaCombo: 3,         // segundos para o próximo acerto manter o combo
+  combo: [[15, 5], [10, 4], [6, 3], [3, 2]], // [a partir de N acertos seguidos, multiplicador]
+  // nota pela MAIOR fileira de ovelhas na partida: bônus somado ao multiplicador final
+  notas: [['S', 22, 0.2], ['A', 17, 0.15], ['B', 12, 0.1], ['C', 8, 0.05]],
+  // comprar vida no comerciante (ensopado ou coração) reduz o bônus: 0 compras = +0,30; cada compra tira 0,10
+  vidas: { bonus: 0.3, porCompra: 0.1 },
+};
+
+// Missão aleatória: leve X ovelhas ao curral antes do tempo acabar.
+export const MISSAO = { ouro: 20, segPorOvelha: 7, folga: 8, primeira: [40, 65], intervalo: [50, 80] };
+
+// Mina de ouro: chance por expansão comprada; a ovelha dourada foge do pastor.
+export const MINA = { chance: 0.5, despertar: 7, velDourada: 3.6, fuga: 3.5 };

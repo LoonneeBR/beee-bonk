@@ -92,7 +92,7 @@ function terminar(venceu = false) {
     return;
   }
   const pontos = pontuar(e);
-  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, tempo: e.tempo, territorio: Math.min(e.territorio, 2), dificuldade: dados.dificuldade === 'dificil' ? 'dificil' : 'normal' };
+  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo, territorio: Math.min(e.territorio, 2), dificuldade: dados.dificuldade === 'dificil' ? 'dificil' : 'normal' };
   const { posicao } = inserirNoRank(dados.rank, { ...registro, nome: '' });
   pendente = posicao >= 0 || sessaoOnline ? registro : null; // pede o nome se entra no top 10 local ou se há ranking global
   $('#nomeBox').hidden = !pendente;
@@ -259,6 +259,9 @@ async function iniciar() {
       .map((n) => carregarFolha(n)),
     carregarFolha('coin', 64),
     carregarFolha('gold'), // Icon_03 (moeda)
+    carregarFolha('g_idle'), // ouro da missão
+    carregarFolha('goldmine_active', 192),
+    carregarFolha('goldmine_destroyed', 192),
     carregarFolha('tower', 128),
     carregarFolha('barracks', 192),
     carregarFolha('monastery', 192),
