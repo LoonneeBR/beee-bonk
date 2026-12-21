@@ -191,7 +191,7 @@ export function criarJogo(cena, ui, mundo) {
 
   /** Remove tudo que é dinâmico (menos o pastor): ovelhas, inimigos, moedas, construções, chefe. */
   function limparMundo() {
-    setaPortal.visible = setaChefe.visible = setaCorrida.visible = setaCaveira.visible = false;
+    setaPortal.visible = setaChefe.visible = setaCorrida.visible = setaCaveira.visible = setaCurral.visible = false;
     removerCaveira();
     [...ovelhas, ...saqueadores].forEach(remover);
     efeitos.forEach((e) => { cena.remove(e.b.mesh); e.b.descartar(); });
@@ -538,6 +538,7 @@ export function criarJogo(cena, ui, mundo) {
       o.modo = 'fila';
       fila.push(o);
       beee(o.bomba ? 1.6 : 1);
+      if (o.dourada) ui.banner('Leve a ovelha dourada ao CURRAL!', '#ffd23f'); // não é na mina: a entrega é no curral
     }
     return andando;
   }
@@ -1346,7 +1347,7 @@ export function criarJogo(cena, ui, mundo) {
     cena.add(m);
     return m;
   }
-  const setaPortal = criarSeta(0xb15cff), setaChefe = criarSeta(0xff5a3a), setaCorrida = criarSeta(0xffd23f), setaCaveira = criarSeta(0xf2ead2);
+  const setaPortal = criarSeta(0xb15cff), setaChefe = criarSeta(0xff5a3a), setaCorrida = criarSeta(0xffd23f), setaCaveira = criarSeta(0xf2ead2), setaCurral = criarSeta(0xffd23f);
   function apontar(seta, alvo, minimo, raio) {
     const dx = alvo.x - pastor.x, dz = alvo.z - pastor.z, d = Math.hypot(dx, dz);
     seta.visible = d > minimo;
@@ -1362,6 +1363,8 @@ export function criarJogo(cena, ui, mundo) {
     const prox = c?.estado === 'ativa' ? c.pontos.filter((t) => !t.passou).sort((a, b) => dist(a, pastor) - dist(b, pastor))[0] : null;
     if (prox) apontar(setaCorrida, prox, 2.5, 2.5); else setaCorrida.visible = false;
     if (caveira) apontar(setaCaveira, caveira, 3, 2.2); else setaCaveira.visible = false;
+    // com a ovelha dourada na fila, a seta mostra o caminho do curral
+    if (fila.some((o) => o.dourada) && !dentro(curral, pastor.x, pastor.z)) apontar(setaCurral, { x: curral.x + curral.w / 2, z: curral.z + curral.d / 2 }, 2, 2.3); else setaCurral.visible = false;
   }
 
   function atualizarPortal(dt) {

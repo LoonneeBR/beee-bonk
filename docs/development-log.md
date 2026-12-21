@@ -137,3 +137,8 @@
 ## 2026-12-21 — Missão da Caveira mais difícil
 - Missão de ovelhas: 12 a 15 ovelhas em 2 s por ovelha (15 em 30 s, 12 em 24 s), recompensa 40 de ouro. Ajuste em `MISSAO` (`src/config.js`).
 - Testado: 21 testes e build. NÃO validado jogando: se 15 ovelhas em 30 s é alcançável conforme o rebanho disponível.
+
+## 2026-12-21 — Ovelha dourada: orientação da entrega
+- Relato: o jogador tentou devolver a ovelha dourada na mina e nada aconteceu. Pela regra (pedido original) a entrega é no CURRAL, mas nada dizia isso depois de recrutá-la.
+- Agora, ao recrutar a dourada: banner "Leve a ovelha dourada ao CURRAL!" e seta dourada apontando o curral enquanto ela estiver na fila.
+- Testado (harness): recrutada, na mina nada acontece (esperado), no curral +1 dourada e a mina fecha. NÃO decidido: se a entrega também deve valer na mina.
