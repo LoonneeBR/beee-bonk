@@ -5,3 +5,51 @@
 - `npm test`: 4 passaram. `npm run build`: ok (aviso de pacote acima de 500 kB, 137 kB comprimido).
 - Navegador: telas desktop e 375x812 conferidas; `scripts/bot.js` jogou partidas de cerca de 3 min sem erros.
 - Não testado: áudio de ouvido, toque em aparelho real, desempenho em celular fraco.
+
+## 2026-12-20 — Fase 2 (parte 1)
+- Fase 1 aprovada e registrada no commit ce85661 (local, sem remoto).
+- Arqueiros com flechas, golpe de espada com tempo de reação, pancada do pastor, curva de dificuldade, máximo de 4 corações.
+- `npm test`: 5 passaram. Build ok. Robô: 100 a 139 s por partida (antes cerca de 200 s), sem erros.
+
+## 2026-12-20 — Fase 2 (parte 2): interface
+- Menu inicial (Jogar, Ranking, Opções), pausa, fim de jogo e HUD com retrato e barra de vida, montados por `scripts/ui.py` a partir do pacote.
+- Curral começa com 1/4 da área máxima e cresce; melhorias com limite de nível.
+- Ranking e opções ficam no `localStorage` (apelido digitado, sem envio a servidor).
+- `npm test`: 8 passaram. Build ok. Telas conferidas em 375x812 e 1024x700. Robô: partidas de 36 s e 115 s.
+- Não testado: volumes de ouvido, toque em aparelho real.
+
+## 2026-12-20 — Fase 2 (parte 3): ajustes pedidos
+- Ovelha só podia ser recrutada em metade do ciclo de pasto; agora só há espera após arremesso, e o raio subiu de 0,7 para 0,95.
+- Quem está no chão fica a 0,5 tile do paredão frontal dos platôs (o sprite inclinado afundava na parede). Medido: parou a 0,54; subir pulando continua funcionando.
+- Tutorial em 3 cartões ao clicar em Jogar; nome pedido no fim da partida (só quem entra no top 10); tela Sobre com ovelhas e etiquetas que colidem com o mouse.
+- SDK da VibeJam não tem ranking global; ranking global exigiria servidor próprio.
+- \`npm test\`: 8 passaram. Build ok. Não testado: toque real, desempenho do Sobre em celular fraco.
+
+## 2026-12-20 — Fases 3 e 4: campanha
+- Mapa 40x32 com a ilha no centro (`src/mapa.js`); 4 regiões de terra (oeste, leste, norte, sul) compradas com moedas; a malha do terreno é refeita a cada compra.
+- Inimigos soltam moedas; placas no chão (pise com moedas) compram expansões (8/16/24/32), torre de arqueiro (oeste), dash (sul), comerciante com loja (leste: cura e melhorias), mosteiro que gera ovelha dourada (norte).
+- Com as 4 expansões abre o portal; entrar chama o chefe (guerreiro: guarda/ataque/cansado, só leva dano atacando ou cansado; barra grande no topo). Derrotado, o portal leva ao próximo território (amarelo, vermelho, preto), mantendo buffs, com inimigos mais rápidos e numerosos. No último, cena final: pastor cai sobre as ovelhas e vira a tela de créditos.
+- `npm test`: 13 passaram. Build ok. Robô (partida de 112 s) sem erros. Simulado no navegador por código: compras, torre, dash, loja, chefe, 3 territórios, cena final.
+- Não testado: equilíbrio com humano (preços, vida do chefe), toque real (botão Dash), áudio dos sons novos, desempenho em celular fraco, torre em combate real.
+
+## 2026-12-20 — Ajustes da campanha (pedidos do usuário)
+- Chefe agora é o lanceiro (estocada com investida em linha reta; sem guarda, sempre leva dano); barra grande no topo com a mesma arte da nossa e retrato (\`scripts/chefe.py\`).
+- Mosteiro vende dash e pulo duplo (além de cura e melhorias); quartel libera ovelha-bomba (vermelha, explode em área ao acertar ou cair). A ovelha dourada foi removida (era a "amarela sem efeito").
+- 8 terrenos (4 lados + 4 cantos); mosteiro, quartel e 6 torres são sorteados entre eles a cada partida e a cada território. Preços de expansão: 5 a 26.
+- \`npm test\`: 13 passaram. Build ok. Robô 115 s sem erros. Simulado no navegador: sorteio, 8 compras, 6 torres, loja do mosteiro, pulo duplo, explosão (mataram 2 de 4 inimigos), lanceiro (andar, mira, investida, cansado), 3 territórios e final.
+- Não testado: equilíbrio (8 expansões custam 124 moedas por território), som da explosão, toque real.
+
+## 2026-12-20 — Ajustes de equilíbrio e lojas
+- Torre atira no mesmo ritmo dos arqueiros inimigos (2,2 s). Expansão exige nível de coleta (1,1,2,2,3,3,4,5, +2 por território) além de ouro; preço base 6 a 34, +35% por território. Vida dos inimigos: amarelo 1 hit, vermelho 2, preto 3 (+1 no grandão).
+- Habilidades saíram da loja: o monge (nos territórios 1 e 2, ao lado do mosteiro) dá uma bênção grátis por território, dash ou pulo duplo; a que sobra volta no segundo. O mosteiro segue vendendo cura e melhorias. Cada portal soma +1 ao nível máximo das melhorias.
+- Tela de fim de jogo nova: placar grande com contagem, cartões de estatística, título "Rebanho resgatado!" na vitória.
+- \`npm test\`: 15 passaram. Build ok. Simulado no navegador: trava por nível, bênção (dash) e sumiço do monge/itens, território 2 (inimigos com 2 de vida, preço 8), tela de fim. Não testado: equilíbrio real, toque.
+
+## 2026-12-20 — Capa e menu
+- Nova tela de capa (título grande, rebanho e pastor animados, "Começar"); clique/toque/Enter/Espaço leva ao menu e libera o áudio. O texto de dicas saiu do menu (as teclas já estão no tutorial).
+- Verificado no navegador (capa, clique, menu). `npm test`: 15 passaram; build ok. Não testado: capa em celular real.
+
+## 2026-12-20 — Monge e comerciante separados
+- Mosteiro/monge: só bênção grátis (dash ou pulo duplo), uma por território, nos territórios 1 e 2; não há mais loja nele.
+- Comerciante (novo edifício sorteado): cura e no máximo 1 nível de cada melhoria por território; o resto vem de ovelhas no curral.
+- `npm test`: 15 passaram. Simulado no navegador: comerciante (1 compra remove o item), monge (só bênção, bênção concedida). Não testado: monge no território 2 e comerciante após o portal.

@@ -1,4 +1,5 @@
 // Regras puras (sem DOM nem Three.js), para poderem ser testadas com node --test.
+import { CURRAL, MELHORIAS, CAMPANHA } from './config.js';
 
 /** Altura do terreno em (x,z); null significa água. */
 export function alturaEm(mapa, x, z) {
@@ -27,3 +28,66 @@ export const forcaDoBonk = (rebanho) => 1 + Math.min(rebanho, 20) * 0.08;
 export const proximaMeta = (metaAtual, nivel) => metaAtual + 4 + nivel * 2;
 
 export const dentro = (r, x, z) => x >= r.x && x < r.x + r.w && z >= r.z && z < r.z + r.d;
+
+/** Curva de dificuldade em função do tempo de partida (segundos). */
+export function ondaEm(t, maximo, extra = {}) {
+  const { teto = 0, grandao = 0, arqueiros = 0 } = extra; // bônus do território
+  return {
+    intervalo: Math.max(1.4, 4.5 - t / 40),
+    teto: Math.min(maximo + teto, 3 + Math.floor(t / 14) + teto),
+    porOnda: t < 75 ? 1 : t < 180 ? 2 : 3,
+    maxArqueiros: t < 15 ? 0 : Math.min(6 + arqueiros, 1 + Math.floor((t - 15) / 40) + arqueiros),
+    chanceGrandao: (t < 60 ? 0 : Math.min(0.4, 0.15 + (t - 60) / 600)) + grandao,
+  };
+}
+
+/** Preço da próxima expansão (n = quantas já foram compradas); Infinity quando acabaram. */
+export function custoExpansao(n, territorio = 0) {
+  const base = CAMPANHA.custoExpansao[n];
+  return base === undefined ? Infinity : Math.round(base * (1 + CAMPANHA.encarecePorTerritorio * territorio));
+}
+
+/** Nível de coleta (melhorias ganhas) exigido para comprar a expansão n; não basta ter ouro. */
+export const nivelExigido = (n, territorio = 0) => (CAMPANHA.nivelExpansao[n] ?? 99) + territorio * 2;
+
+/**
+ * Sorteia que construção nasce em cada região: 1 mosteiro (bênção do monge, só nos 2 primeiros
+ * territórios), 1 quartel (ovelha-bomba), 1 comerciante e o resto torres de arqueiro.
+ * `acaso` (0..1) é injetável para teste.
+ */
+export function sortearConstrucoes(regioes, acaso = Math.random, comMosteiro = true) {
+  const base = [comMosteiro ? 'mosteiro' : 'torre', 'quartel', 'comerciante'];
+  const tipos = regioes.map((_, i) => base[i] ?? 'torre');
+  for (let i = tipos.length - 1; i > 0; i--) { // Fisher-Yates
+    const j = Math.floor(acaso() * (i + 1));
+    [tipos[i], tipos[j]] = [tipos[j], tipos[i]];
+  }
+  return Object.fromEntries(regioes.map((r, i) => [r, tipos[i]]));
+}
+
+/** Retângulo do curral no nível de melhoria informado. */
+export function curralNo(nivel) {
+  const lado = CURRAL.lado + CURRAL.passo * nivel;
+  return { x: CURRAL.cx - lado / 2, z: CURRAL.cz - lado / 2, w: lado, d: lado };
+}
+
+/** Até 3 melhorias que ainda não chegaram ao limite. */
+/** Nível máximo de uma melhoria; cada território atravessado soma `bonus`. */
+export const tetoMelhoria = (m, bonus = 0) => m.max + bonus;
+
+export function sortearMelhorias(niveis, sorte = Math.random, bonus = 0) {
+  const livres = MELHORIAS.filter((m) => (niveis[m.id] ?? 0) < tetoMelhoria(m, bonus));
+  for (let i = livres.length - 1; i > 0; i--) {
+    const j = Math.floor(sorte() * (i + 1));
+    [livres[i], livres[j]] = [livres[j], livres[i]];
+  }
+  return livres.slice(0, 3);
+}
+
+export const pontuar = (e) => e.salvos * 10 + e.bonks * 5 + Math.floor(e.tempo);
+
+/** Insere o resultado no top 10; posicao é -1 quando não entrou. */
+export function inserirNoRank(rank, novo, limite = 10) {
+  const lista = [...rank, novo].sort((a, b) => b.pontos - a.pontos).slice(0, limite);
+  return { lista, posicao: lista.indexOf(novo) };
+}

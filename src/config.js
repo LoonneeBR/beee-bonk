@@ -9,31 +9,58 @@ export const CFG = {
   quiquesBase: 1,
   empurrao: 7,
   ovelhasNoMapa: 14,
-  maxSaqueadores: 16,
-  velSaqueador: 1.7,
+  maxSaqueadores: 22,
+  velSaqueador: 2.15,
+  velArqueiro: 1.8,
+  velFlecha: 8,
+  alcanceArqueiro: 7,
+  duracaoEspada: 0.7,     // o dano sai na metade: dá para fugir do golpe
+  duracaoTiro: 1.05,      // a flecha sai em 70%
+  recargaArremesso: 0.28,
+  invencivel: 1.3,        // segundos sem tomar dano depois de um golpe
   coracoes: 3,
-  metaMelhoria: 4,        // ovelhas salvas para a primeira melhoria
+  raioRecrutar: 0.95,     // distância (tiles) para pegar uma ovelha
+  folgaParede: 0.5,       // distância mínima do paredão de um platô, para quem está no chão
+  metaMelhoria: 4,
+  inicio: { x: 19.5, z: 18.5 },   // onde o pastor nasce (já no deslocamento do mapa)        // ovelhas salvas para a primeira melhoria
 };
 
-// Mapa da ilha: "." água, "1" grama, "2" platô. Cada caractere é um tile.
-export const MAPA = [
-  '........................',
-  '....111111.....11111....',
-  '..11111111111111111111..',
-  '.1112222111111111111111.',
-  '.1112222111111111111111.',
-  '.1112222111111111222111.',
-  '.1111111111111111222111.',
-  '..111111111111111222111.',
-  '..1111111111111111111111',
-  '.11111111111111111111111',
-  '.1111111111111111111111.',
-  '.112222111111111111111..',
-  '..1222211111111111111...',
-  '...111111111111111111...',
-  '.....1111111..111111....',
-  '........................',
+export { MAPA, REGIOES, ORIGEM } from './mapa.js';
+
+// Curral quadrado: começa com 1,5 tile de lado (1/4 da área máxima) e cresce a cada melhoria.
+export const CURRAL = { cx: 19.5, cz: 15.5, lado: 1.5, passo: 0.5 };
+
+// Melhorias: `max` é quantas vezes cada uma pode ser escolhida.
+export const MELHORIAS = [
+  { id: 'bota', nome: 'Botas de pastor', desc: 'Você e o rebanho correm mais', max: 4, icone: 'i_arrow' },
+  { id: 'quique', nome: 'Lã elástica', desc: 'A ovelha quica em mais um inimigo', max: 3, icone: 'i_sheep' },
+  { id: 'cabeca', nome: 'Cabeça dura', desc: 'Bonks empurram mais longe', max: 3, icone: 'i_hammer' },
+  { id: 'mola', nome: 'Perna de mola', desc: 'Pulos mais altos', max: 2, icone: 'i_up' },
+  { id: 'curral', nome: 'Curral maior', desc: 'Curral aumenta e recebe mais rápido', max: 3, icone: 'i_coin' },
+  { id: 'coracao', nome: 'Ensopado', desc: '+1 de vida máxima e recupera 1', max: 2, icone: 'i_meat' },
 ];
 
-// Curral: retângulo em tiles (x, z, largura, profundidade).
-export const CURRAL = { x: 10, z: 6, w: 3, d: 3 };
+// Campanha: moedas, expansões, chefe e territórios.
+export const CAMPANHA = {
+  custoExpansao: [6, 10, 14, 18, 22, 26, 30, 34], // preço da 1ª a 8ª expansão no 1º território
+  encarecePorTerritorio: 0.35, // +35% por território (o ouro acumulado passa pelo portal)
+  nivelExpansao: [1, 1, 2, 2, 3, 3, 4, 5], // nível de coleta mínimo para comprar a 1ª..8ª expansão (+2 por território)
+  tetoPorTerritorio: 1,   // cada portal soma +1 ao nível máximo de todas as melhorias
+  custoTorre: 8,          // +2 por torre já ativa
+  custoBomba: 20,         // libera o respawn de ovelhas explosivas (quartel)
+  bomba: { aCada: 22, raio: 2.2, dano: 2 },
+  custoCura: 6,
+  custoMelhoria: 14,
+  moedas: { raider: 1, archer: 2, grandao: 3, chefe: 14 },
+  duracaoMoeda: 14,       // segundos até a moeda sumir
+  dash: { velocidade: 15, duracao: 0.16, recarga: 1.4 },
+  // chefe lanceiro: mira (aviso), investida em linha reta e descanso
+  lanceiro: { mira: 0.8, investida: 0.45, velInvestida: 13, velAndar: 1.6 },
+  torre: { alcance: 6.5, recarga: 2.2 }, // mesmo ritmo dos arqueiros inimigos (~2,2 s por flecha)
+  // vel: multiplica a velocidade dos inimigos; teto: inimigos extras; grandao: chance extra de inimigo forte
+  territorios: [
+    { id: 'y', nome: 'Amarelo', cor: '#f2c230', vel: 1.0, teto: 0, grandao: 0, arqueiros: 0, chefeVida: 10, cansaco: 2.2 },
+    { id: 'r', nome: 'Vermelho', cor: '#e0453a', vel: 1.1, teto: 3, grandao: 0.08, arqueiros: 1, chefeVida: 14, cansaco: 1.8 },
+    { id: 'k', nome: 'Preto', cor: '#3a3a46', vel: 1.2, teto: 6, grandao: 0.16, arqueiros: 2, chefeVida: 18, cansaco: 1.5 },
+  ],
+};

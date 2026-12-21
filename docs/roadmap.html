@@ -22,27 +22,29 @@
 <main>
   <h1>Bééé-Bonk</h1>
   <p>Jogo 2.5D para a Vibe Jam Dezembro 2026: o rebanho é a arma.</p>
-  <p><b>Status:</b> Fase 1 aguardando aprovação · <b>Próximo passo:</b> jogar o protótipo e aprovar o controle e o bonk.</p>
-  <p><b>Concluído: 0%</b> (só contam fases aprovadas; 5 fases de peso igual)</p>
-  <progress value="0" max="5" aria-label="Fases aprovadas"></progress>
+  <p><b>Status:</b> Fase 2 aguardando sua aprovação · <b>Próximo passo:</b> testar e aprovar; depois, Fase 3 (moedas).</p>
+  <p><b>Concluído: 14%</b> (só contam fases aprovadas; 7 fases de peso igual)</p>
+  <progress value="1" max="7" aria-label="Fases aprovadas"></progress>
   <ol id="fases"></ol>
   <h2>Riscos</h2>
-  <p>Partidas ainda curtas (cerca de 3 min no teste automático); licença da arte a conferir; áudio e toque sem teste em aparelho real.</p>
+  <p>Falta motivo para recomeçar até somar os 10 minutos (progressão entre partidas); licença da arte a conferir; áudio e toque sem teste em aparelho real.</p>
   <h2>Aprovações</h2>
-  <p>20/12: ideia aprovada para protótipo.</p>
-  <p>Legenda: NÃO INICIADA · AGUARDANDO APROVAÇÃO · APROVADA</p>
+  <p>20/12: ideia e protótipo (Fase 1) aprovados.</p>
+  <p>Legenda: NÃO INICIADA · EM ANDAMENTO · APROVADA</p>
 </main>
 <script>
   // Espelho do ROADMAP.md: atualize os dois juntos.
   const fases = [
-    ['1. Protótipo', 'AGUARDANDO APROVAÇÃO', 'Ilha 2.5D, rebanho, arremesso, inimigos, curral, melhorias, som, toque', 'Depende de: nada', 'Aceite: você joga e aprova. Evidência: 4 testes, build, robô jogador, telas'],
-    ['2. Os 10 minutos', 'NÃO INICIADA', '3 ilhas, ovelhas especiais, chefes, progressão, tutorial', 'Depende de: Fase 1', ''],
-    ['3. Polimento', 'NÃO INICIADA', 'Efeitos, música, segredo do pato, volume', 'Depende de: Fase 2', ''],
-    ['4. Publicação', 'NÃO INICIADA', 'SDK VibeJam, hospedagem, capa, envio (meta 26/12)', 'Depende de: sua conta e ID vj_', ''],
-    ['5. Ajustes por feedback', 'NÃO INICIADA', 'Balanceamento e correções permitidas', 'Depende de: Fase 4', ''],
+    ['1. Protótipo', 'APROVADA', 'Ilha 2.5D, rebanho, arremesso, inimigos, curral, melhorias, som, toque', 'Depende de: nada', 'Aceite: você joga e aprova. Evidência: 4 testes, build, robô jogador, telas'],
+    ['2. Base e interface', 'AGUARDANDO APROVAÇÃO', 'Arqueiros, golpes, menu com Sobre, tutorial, barra de vida, curral que cresce, nome no ranking, colisão', 'Depende de: Fase 1', 'Evidência: 8 testes, build, robô jogador, telas'],
+    ['3. Moedas e expansões', 'AGUARDANDO APROVAÇÃO', 'Moedas, 8 expansões de terreno (mosteiro, quartel e torres sorteados), comerciante, torre, dash, ovelha dourada', 'Depende de: Fase 2', 'Evidência: 15 testes, compras e loja simuladas no navegador'],
+    ['4. Chefe, portal e territórios', 'AGUARDANDO APROVAÇÃO', 'Chefe lanceiro, portal, 3 territórios (amarelo, vermelho, preto), final com créditos', 'Depende de: Fase 3', 'Evidência: campanha completa simulada no navegador'],
+    ['5. Polimento', 'NÃO INICIADA', 'Efeitos, música, segredo do pato', 'Depende de: Fase 4', ''],
+    ['6. Publicação', 'NÃO INICIADA', 'SDK VibeJam, hospedagem, capa, envio (meta 26/12)', 'Depende de: sua conta e ID vj_', ''],
+    ['7. Ajustes por feedback', 'NÃO INICIADA', 'Balanceamento e correções permitidas', 'Depende de: Fase 6', ''],
   ];
   document.querySelector('#fases').innerHTML = fases.map(([nome, st, ...linhas]) =>
-    `<li tabindex="0" class="${st.startsWith('AGUARD') ? 'atual' : ''}"><h3>${nome}</h3><span class="selo">${st}</span>${linhas.filter(Boolean).map((l) => `<p>${l}</p>`).join('')}</li>`).join('');
+    `<li tabindex="0" class="${st.startsWith('AGUARD') || st === 'EM ANDAMENTO' ? 'atual' : ''}"><h3>${nome}</h3><span class="selo">${st}</span>${linhas.filter(Boolean).map((l) => `<p>${l}</p>`).join('')}</li>`).join('');
 </script>
 </body>
 </html>

@@ -16,13 +16,13 @@ export function rodar(segundos = 180) {
     const p = g.pastor, c = g.contagem;
     const soltas = g.ovelhas.filter((o) => o.modo === 'solta');
     const perto = soltas.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
-    const alvo = c.fila >= 4 || !perto ? { x: CURRAL.x + 1.5, z: CURRAL.z + 1.5 } : perto;
+    const alvo = c.fila >= 4 || !perto ? { x: CURRAL.cx, z: CURRAL.cz } : perto;
     const dx = alvo.x - p.x, dz = alvo.z - p.z, m = Math.hypot(dx, dz) || 1;
     esperaLance -= dt;
     const inimigoPerto = g.saqueadores.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < 4);
     const lancar = inimigoPerto && c.fila > 0 && esperaLance <= 0;
     if (lancar) esperaLance = 0.4;
-    J.quadro(dt, { x: dx / m, z: dz / m, pular: Math.random() < 0.04, lancar });
+    J.quadro(dt, { x: dx / m, z: dz / m, pular: Math.random() < 0.02 || g.flechas.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 1.6), lancar });
     r.tempo = t;
     r.maiorFila = Math.max(r.maiorFila, c.fila);
     r.maxSaqueadores = Math.max(r.maxSaqueadores, c.saqueadores);

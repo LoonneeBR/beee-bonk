@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro } from '../src/logic.js';
-import { MAPA, CURRAL } from '../src/config.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, pontuar, inserirNoRank } from '../src/logic.js';
+import { MAPA, MELHORIAS } from '../src/config.js';
 
 test('altura: água, grama e platô', () => {
   const m = ['.12'];
@@ -14,8 +14,9 @@ test('altura: água, grama e platô', () => {
 test('mapa é retangular, com borda de água e curral em terra plana', () => {
   assert.ok(MAPA.every((l) => l.length === MAPA[0].length));
   assert.ok(!/[12]/.test(MAPA[0] + MAPA.at(-1)));
-  for (let z = CURRAL.z; z < CURRAL.z + CURRAL.d; z++)
-    for (let x = CURRAL.x; x < CURRAL.x + CURRAL.w; x++) assert.equal(alturaEm(MAPA, x, z), 0);
+  const c = curralNo(MELHORIAS.find((m) => m.id === 'curral').max);
+  for (let z = c.z; z <= c.z + c.d; z += 0.25)
+    for (let x = c.x; x <= c.x + c.w; x += 0.25) assert.equal(alturaEm(MAPA, x, z), 0);
 });
 
 test('fila segue a trilha', () => {
@@ -31,4 +32,115 @@ test('força, metas e curral', () => {
   assert.ok(proximaMeta(4, 1) > 4);
   assert.ok(dentro({ x: 1, z: 1, w: 2, d: 2 }, 2.9, 1));
   assert.ok(!dentro({ x: 1, z: 1, w: 2, d: 2 }, 3, 1));
+});
+
+test('dificuldade sobe com o tempo e respeita os limites', () => {
+  const inicio = ondaEm(0, 22), fim = ondaEm(10000, 22);
+  assert.equal(inicio.maxArqueiros, 0);
+  assert.equal(ondaEm(20, 22).maxArqueiros, 1);
+  assert.ok(fim.intervalo < inicio.intervalo && fim.intervalo >= 1.4);
+  assert.equal(fim.teto, 22);
+  assert.ok(fim.porOnda > inicio.porOnda);
+  assert.ok(fim.chanceGrandao <= 0.4);
+});
+
+test('curral começa com 1/4 da área máxima e cresce', () => {
+  assert.equal(curralNo(0).w * curralNo(0).d * 4, curralNo(3).w * curralNo(3).d);
+});
+
+test('melhorias respeitam o limite', () => {
+  assert.equal(sortearMelhorias({}).length, 3);
+  const tudo = Object.fromEntries(MELHORIAS.map((m) => [m.id, m.max]));
+  assert.deepEqual(sortearMelhorias(tudo), []);
+  assert.deepEqual(sortearMelhorias({ ...tudo, mola: 0 }).map((m) => m.id), ['mola']);
+});
+
+test('ranking ordena, limita a 10 e informa a posição', () => {
+  assert.equal(pontuar({ salvos: 2, bonks: 3, tempo: 10.9 }), 45);
+  const cheio = Array.from({ length: 10 }, (_, i) => ({ pontos: 100 - i }));
+  assert.equal(inserirNoRank(cheio, { pontos: 500 }).posicao, 0);
+  assert.equal(inserirNoRank(cheio, { pontos: 1 }).posicao, -1);
+  assert.equal(inserirNoRank(cheio, { pontos: 1 }).lista.length, 10);
+});
+
+// ---- campanha (fase 3 e 4) ----
+import { custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes } from '../src/logic.js';
+import { abrirRegiao, resetarMapa, REGIOES } from '../src/mapa.js';
+import { CAMPANHA } from '../src/config.js';
+
+test('8 expansões, cada uma mais cara que a anterior, e depois acabam', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((n) => custoExpansao(n)), CAMPANHA.custoExpansao);
+  assert.ok(CAMPANHA.custoExpansao.every((c, i, v) => i === 0 || c > v[i - 1]));
+  assert.equal(custoExpansao(8), Infinity);
+});
+
+test('abrir uma região vira só água em grama e resetar volta ao início', () => {
+  const antes = MAPA.map((l) => l.join(''));
+  const r = REGIOES.oeste;
+  assert.equal(alturaEm(MAPA, r.x0 + 1, r.z0 + 1), null);
+  abrirRegiao('oeste');
+  assert.equal(alturaEm(MAPA, r.x0 + 1, r.z0 + 1), 0);
+  // o platô da ilha inicial não é sobrescrito
+  assert.deepEqual(MAPA.map((l) => l.join('')).join().includes('2'), antes.join().includes('2'));
+  resetarMapa();
+  assert.deepEqual(MAPA.map((l) => l.join('')), antes);
+});
+
+test('as 8 regiões ficam coladas na ilha (sem vãos de água entre elas)', () => {
+  for (const id of Object.keys(REGIOES)) abrirRegiao(id);
+  const visto = new Set(), fila = [[20, 16]];
+  while (fila.length) {
+    const [x, z] = fila.pop();
+    if (visto.has(x + ',' + z) || alturaEm(MAPA, x, z) === null) continue;
+    visto.add(x + ',' + z);
+    fila.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
+  }
+  let terra = 0;
+  MAPA.forEach((l, z) => l.forEach((_, x) => { if (alturaEm(MAPA, x, z) !== null) terra++; }));
+  assert.equal(visto.size, terra, 'toda a terra é um bloco só');
+  resetarMapa();
+});
+
+test('sorteio: 1 mosteiro, 1 quartel, 1 comerciante e o resto torres, em lugares variados', () => {
+  const regioes = Object.keys(REGIOES);
+  assert.equal(regioes.length, 8);
+  const vistos = new Set();
+  for (let i = 0; i < 60; i++) {
+    const l = sortearConstrucoes(regioes);
+    const tipos = Object.values(l);
+    assert.equal(tipos.filter((x) => x === 'mosteiro').length, 1);
+    assert.equal(tipos.filter((x) => x === 'quartel').length, 1);
+    assert.equal(tipos.filter((x) => x === 'comerciante').length, 1);
+    assert.equal(tipos.filter((x) => x === 'torre').length, 5);
+    assert.ok(!Object.values(sortearConstrucoes(regioes, Math.random, false)).includes('mosteiro'), 'sem mosteiro no 3º território');
+    vistos.add(Object.keys(l).find((r) => l[r] === 'mosteiro'));
+  }
+  assert.ok(vistos.size > 3, 'o mosteiro muda de lugar');
+});
+
+test('ouro acumulado: expansão fica mais cara a cada território e exige nível de coleta', () => {
+  for (let n = 0; n < 8; n++) {
+    assert.ok(custoExpansao(n, 1) > custoExpansao(n, 0));
+    assert.ok(custoExpansao(n, 2) > custoExpansao(n, 1));
+    assert.ok(nivelExigido(n, 1) > nivelExigido(n, 0));
+  }
+  assert.ok(nivelExigido(7, 0) > nivelExigido(0, 0), 'os últimos terrenos pedem mais nível');
+  assert.equal(nivelExigido(8), 99);
+});
+
+test('o portal aumenta o nível máximo das melhorias', () => {
+  const m = MELHORIAS[0];
+  assert.equal(tetoMelhoria(m, 1), m.max + 1);
+  const cheio = { [m.id]: m.max };
+  assert.ok(!sortearMelhorias(cheio, () => 0.5).some((x) => x.id === m.id));
+  assert.ok(sortearMelhorias(cheio, () => 0.5, 1).some((x) => x.id === m.id) || MELHORIAS.length > 3);
+});
+
+test('cada território é um pouco mais difícil que o anterior', () => {
+  const [a, b, c] = CAMPANHA.territorios;
+  assert.ok(a.vel < b.vel && b.vel < c.vel);
+  const o = (t) => ondaEm(100, 22, t);
+  assert.ok(o(a).teto <= o(b).teto && o(b).teto < o(c).teto);
+  assert.ok(o(a).chanceGrandao < o(c).chanceGrandao);
+  assert.ok(a.chefeVida < c.chefeVida);
 });

@@ -1,15 +1,17 @@
-// Entrada unificada: teclado, mouse e toque viram { x, z, pular, lancar }.
+// Entrada unificada: teclado, mouse e toque viram { x, z, pular, lancar, dash }.
 const teclas = new Set();
 const toque = { x: 0, z: 0 };
-let pediuPulo = false, pediuLance = false;
+let pediuPulo = false, pediuLance = false, pediuDash = false;
 
 export function iniciarEntrada(canvas) {
   addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return; // digitando o nome ou ajustando volume
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (e.repeat) return;
     teclas.add(e.code);
     if (e.code === 'Space') pediuPulo = true;
     if (e.code === 'KeyJ' || e.code === 'KeyK') pediuLance = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') pediuDash = true;
   });
   addEventListener('keyup', (e) => teclas.delete(e.code));
   addEventListener('blur', () => teclas.clear());
@@ -34,6 +36,7 @@ export function iniciarEntrada(canvas) {
   base.addEventListener('pointerup', soltar);
   base.addEventListener('pointercancel', soltar);
   document.querySelector('#btnJump').addEventListener('pointerdown', () => { pediuPulo = true; });
+  document.querySelector('#btnDash').addEventListener('pointerdown', () => { pediuDash = true; });
   document.querySelector('#btnThrow').addEventListener('pointerdown', () => { pediuLance = true; });
 }
 
@@ -43,7 +46,7 @@ export function lerEntrada() {
   let z = t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp') + toque.z;
   const m = Math.hypot(x, z);
   if (m > 1) { x /= m; z /= m; }
-  const r = { x, z, pular: pediuPulo, lancar: pediuLance };
-  pediuPulo = pediuLance = false;
+  const r = { x, z, pular: pediuPulo, lancar: pediuLance, dash: pediuDash };
+  pediuPulo = pediuLance = pediuDash = false;
   return r;
 }

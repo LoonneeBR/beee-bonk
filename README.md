@@ -19,4 +19,7 @@ npm run build   # saída em dist/
 WASD ou setas: andar · Espaço: pular · J, K ou clique: arremessar. No celular, controles na tela.
 
 ## Créditos
-Arte: [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords), por Pixel Frog. Motor gráfico: Three.js.
+Arte: [Tiny Swords](https://pixelfrog-assets.itch.io/tiny-swords), por Pixel Frog. Motor gráfico: Three.js. Balido da capa: arquivo fornecido pelo autor (stu9, verifique a licença do banco de sons de origem). Sprite do Claude: arte do autor.
+
+## Imagens da interface
+`python scripts/ui.py` recria `public/ui/` (precisa de `pip install pillow` e da pasta `_assets`).

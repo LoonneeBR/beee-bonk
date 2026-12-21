@@ -31,8 +31,21 @@ export async function carregarFolha(nome, largura) {
   return folhas[nome];
 }
 
+export const material = (nome) => folhas[nome].mat;
+
+/** Material da folha multiplicado por uma cor (ovelha dourada); um por cor, compartilhado. */
+function materialTingido(f, cor) {
+  f.tintas ??= {};
+  if (!f.tintas[cor]) {
+    f.tintas[cor] = f.mat.clone();
+    f.tintas[cor].color.set(cor);
+  }
+  return f.tintas[cor];
+}
+
 export class Billboard {
-  constructor(nome, escala = 1) {
+  constructor(nome, escala = 1, tinta = null) {
+    this.tinta = tinta;
     this.mesh = new THREE.Group();
     this.plano = new THREE.Mesh(new THREE.PlaneGeometry(1, 1));
     this.plano.rotation.x = -INCLINACAO;
@@ -51,7 +64,7 @@ export class Billboard {
     this.plano.geometry.dispose();
     this.plano.geometry = new THREE.PlaneGeometry(w, h);
     this.plano.geometry.translate(0, h / 2 - (f.margem / PX) * this.escala, 0); // pés na origem
-    this.plano.material = f.mat;
+    this.plano.material = this.tinta ? materialTingido(f, this.tinta) : f.mat;
     this.quadro = -1;
     this.animar(0);
   }
@@ -73,6 +86,12 @@ export class Billboard {
     uv.needsUpdate = true;
   }
 
+  /** Mostra o quadro correspondente ao progresso (0 a 1) de um golpe. */
+  fixar(progresso) {
+    this.tempo = (Math.min(progresso, 0.999) * this.folha.quadros) / 9;
+    this.animar(0, 9);
+  }
+
   /** Libera a geometria própria (o material é compartilhado pela folha). */
   descartar() { this.plano.geometry.dispose(); }
 }
@@ -84,4 +103,44 @@ export function sombra(raio) {
   const m = new THREE.Mesh(geoSombra, matSombra);
   m.scale.set(raio, 1, raio * 0.65);
   return m;
+}
+
+/** Texto flutuante (preços, avisos no mundo) desenhado num canvas, inclinado como os sprites. */
+export class Rotulo {
+  constructor(texto, cor = '#fff6df') {
+    this.cor = cor;
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 256;
+    this.canvas.height = 64;
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.mesh = new THREE.Group();
+    this.plano = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.5), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false }));
+    this.plano.rotation.x = -INCLINACAO;
+    this.mesh.add(this.plano);
+    this.definir(texto);
+  }
+
+  definir(texto, cor = this.cor) {
+    if (texto === this.texto && cor === this.cor) return;
+    this.texto = texto;
+    this.cor = cor;
+    const g = this.canvas.getContext('2d');
+    g.clearRect(0, 0, 256, 64);
+    g.font = 'bold 40px "Trebuchet MS", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 8;
+    g.strokeStyle = '#3b2a1f';
+    g.strokeText(texto, 128, 34);
+    g.fillStyle = cor;
+    g.fillText(texto, 128, 34);
+    this.tex.needsUpdate = true;
+  }
+
+  descartar() {
+    this.plano.geometry.dispose();
+    this.plano.material.dispose();
+    this.tex.dispose();
+  }
 }

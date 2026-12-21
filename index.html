@@ -4,48 +4,173 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <title>Bééé-Bonk</title>
-  <!-- VIBEJAM: descomente e troque SEU_ID pelo ID vj_... (aparece em "Meus jogos")
-  <script src="https://vibejam.dev/sdk/v1/vibejam.js" data-game="SEU_ID" data-position="top-right" defer></script>
-  -->
+  <!-- Vibe Jam SDK: login/identidade do jogador na jam -->
+  <script src="https://vibejam.dev/sdk/v1/vibejam.js" data-game="vj_5b9fc4cb3bc3" defer></script>
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
   <canvas id="game"></canvas>
 
   <div id="hud" hidden>
-    <div class="chip" id="hearts"></div>
-    <div class="chip">Rebanho <b id="flock">0</b></div>
-    <div class="chip">No curral <b id="saved">0</b></div>
-    <div class="chip">Bonks <b id="bonks">0</b></div>
+    <div id="vida">
+      <img id="retrato" src="./ui/avatar.png" alt="Pastor">
+      <div id="barra" role="meter" aria-label="Vida" aria-valuemin="0"><div id="barraCheia"></div><span id="barraTexto"></span></div>
+    </div>
+    <div id="contadores">
+      <span class="chip" title="Ovelhas na fila"><img src="./ui/i_sheep.png" alt="Rebanho"><b id="flock">0</b></span>
+      <span class="chip" title="Ovelhas no curral até a próxima melhoria"><img src="./ui/i_house.png" alt="Curral"><b id="saved">0</b></span>
+      <span class="chip" title="Moedas: compre terrenos, torre e dash"><img src="./ui/i_coin.png" alt="Moedas"><b id="moedas">0</b></span>
+      <span class="chip" title="Território"><b id="territorio">Amarelo</b></span>
+      <span class="chip" title="Bonks"><img src="./ui/i_hammer.png" alt="Bonks"><b id="bonks">0</b></span>
+    </div>
   </div>
+  <div id="chefeBox" hidden>
+    <div id="chefeNome"></div>
+    <div id="chefeLinha">
+      <div id="chefeBarra" role="meter" aria-label="Vida do chefe"><div id="chefeCheia"></div><span id="chefeTexto"></span></div>
+      <img id="chefeRetrato" src="./ui/chefe_y.png" alt="Chefe">
+    </div>
+  </div>
+  <div id="banner" role="status"></div>
+  <button id="btnPause" type="button" aria-label="Pausar" hidden>II</button>
   <div id="toast" role="status"></div>
 
   <div id="touch" hidden>
     <div id="stick"><i></i></div>
     <button id="btnJump" type="button">Pular</button>
+    <button id="btnDash" type="button" hidden>Dash</button>
     <button id="btnThrow" type="button">Bonk!</button>
   </div>
 
-  <div class="panel" id="start">
-    <h1>Bééé-Bonk</h1>
-    <p>Seu rebanho é a sua arma.</p>
-    <p class="keys"><b>WASD</b> andar · <b>Espaço</b> pular · <b>J</b> ou clique: arremessar ovelha<br>
-      Encoste nas ovelhas para recrutar. Leve-as ao curral para ganhar melhorias.</p>
-    <button id="btnStart" type="button" disabled>Carregando…</button>
-    <p class="credit">Arte: Tiny Swords, por Pixel Frog</p>
-  </div>
+  <!-- CAPA: primeira tela; qualquer clique/toque leva ao menu e libera o áudio -->
+  <section class="tela" id="capa">
+    <div id="capaLogo">
+      <h1 class="fita fita-vermelha">Bééé-Bonk</h1>
+      <p id="capaLema">O pastor mais bonk do pasto</p>
+    </div>
+    <p id="capaToque">Carregando…</p>
+    <small id="capaCred">por Loonnee · Vibe Jam 2026</small>
+  </section>
 
-  <div class="panel" id="upgrade" hidden>
-    <h2>Escolha uma melhoria</h2>
-    <div id="cards"></div>
-  </div>
+  <section class="tela" id="menu" hidden>
+    <h1 class="fita fita-vermelha">Bééé-Bonk</h1>
+    <div class="painel madeira">
+      <button id="btnStart" class="botao grande" type="button"><img src="./ui/i_play.png" alt="">Jogar</button>
+      <button id="btnRank" class="botao" type="button"><img src="./ui/i_coin.png" alt="">Ranking</button>
+      <button id="btnOptions" class="botao" type="button"><img src="./ui/i_gear.png" alt="">Opções</button>
+      <button id="btnAbout" class="botao" type="button"><img src="./ui/i_about.png" alt="">Sobre</button>
+    </div>
+  </section>
 
-  <div class="panel" id="over" hidden>
-    <h2>Os saqueadores venceram</h2>
-    <p id="summary"></p>
-    <button id="btnAgain" type="button">Jogar de novo</button>
-    <button id="btnReview" type="button" hidden>Avaliar ★</button>
-  </div>
+  <section class="tela" id="tutorial" hidden>
+    <h2 class="fita fita-amarela">Como jogar</h2>
+    <div class="painel madeira largo">
+      <div id="dicas">
+        <article class="dica">
+          <div class="figura">
+            <span class="so-teclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br><kbd class="longa">Espaço</kbd></span>
+            <span class="so-toque"><b class="joy"></b><b class="pula">Pular</b></span>
+          </div>
+          <h3>1. Mexa-se</h3>
+          <p><span class="so-teclado">WASD ou setas andam; Espaço pula.</span><span class="so-toque">Joystick anda; Pular, bem, pula.</span> Encoste nas ovelhas para juntá-las numa fila atrás de você.</p>
+        </article>
+        <article class="dica">
+          <div class="figura"><img src="./ui/i_sheep.png" alt=""><img src="./ui/i_house.png" alt=""></div>
+          <h3>2. Leve ao curral</h3>
+          <p>Entre no curral com ovelhas na fila para guardá-las. Ovelhas salvas viram melhorias.</p>
+        </article>
+        <article class="dica">
+          <div class="figura"><img src="./ui/i_hammer.png" alt=""></div>
+          <h3>3. Bonk!</h3>
+          <p><span class="so-teclado"><kbd>J</kbd> ou clique arremessa</span><span class="so-toque">Bonk! arremessa</span> uma ovelha no inimigo. Jogue-os na água e pule as flechas.</p>
+        </article>
+      </div>
+      <button id="btnOk" class="botao vermelho grande" type="button">OK</button>
+    </div>
+  </section>
+
+  <section class="tela" id="about" hidden>
+    <h2 class="fita fita-azul">Sobre</h2>
+    <div class="painel madeira largo moldura">
+      <canvas id="sobreCanvas" aria-hidden="true"></canvas>
+      <ul class="so-leitor">
+        <li>Criado por Loonnee.</li>
+        <li>Arte Tiny Swords, de Pixel Frog.</li>
+      </ul>
+      <button class="botao voltar" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <section class="tela" id="rank" hidden>
+    <h2 class="fita fita-amarela">Ranking</h2>
+    <div class="painel papel">
+      <table><thead><tr><th>#</th><th>Nome</th><th>Pontos</th><th>Ovelhas</th><th>Tempo</th></tr></thead><tbody id="rankLinhas"></tbody></table>
+      <p class="nota">Recordes guardados neste navegador.</p>
+      <button class="botao voltar" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <section class="tela" id="options" hidden>
+    <h2 class="fita fita-azul">Opções</h2>
+    <div class="painel papel">
+      <label><span><img src="./ui/i_note.png" alt="">Música</span><input id="optMusica" type="range" min="0" max="100"></label>
+      <label><span><img src="./ui/i_sword.png" alt="">Efeitos</span><input id="optEfeitos" type="range" min="0" max="100"></label>
+      <button class="botao voltar" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <section class="tela" id="pause" hidden>
+    <h2 class="fita fita-azul">Pausado</h2>
+    <div class="painel madeira">
+      <button id="btnResume" class="botao vermelho grande" type="button">Continuar</button>
+      <button id="btnPauseOptions" class="botao" type="button"><img src="./ui/i_gear.png" alt="">Opções</button>
+      <button id="btnQuit" class="botao" type="button">Menu principal</button>
+    </div>
+  </section>
+
+  <section class="tela" id="upgrade" hidden>
+    <h2 class="fita fita-amarela">Melhoria!</h2>
+    <div class="painel papel"><div id="cards"></div></div>
+  </section>
+
+  <section class="tela" id="loja" hidden>
+    <h2 class="fita fita-amarela" id="lojaTitulo">Comerciante</h2>
+    <div class="painel papel">
+      <p id="lojaMoedas"></p>
+      <div id="lojaItens"></div>
+      <button id="btnLojaSair" class="botao vermelho" type="button">Sair</button>
+    </div>
+  </section>
+
+  <section class="tela" id="final" hidden>
+    <h2 class="fita fita-amarela">Todas as ovelhas resgatadas!</h2>
+    <div class="painel moldura"><canvas id="finalCanvas"></canvas></div>
+    <button id="btnFinalOk" class="botao vermelho grande" type="button">Ver pontuação</button>
+  </section>
+
+  <section class="tela" id="over" hidden>
+    <h2 class="fita fita-vermelha" id="overTitulo">Fim de pasto</h2>
+    <div class="painel papel">
+      <p id="recorde" hidden></p>
+      <div id="placar"><small>PONTOS</small><b id="pontosGrande">0</b></div>
+      <div id="stats">
+        <div class="stat"><img src="./ui/i_sheep.png" alt=""><b id="stSalvos">0</b><small>ovelhas salvas</small></div>
+        <div class="stat"><img src="./ui/i_hammer.png" alt=""><b id="stBonks">0</b><small>bonks</small></div>
+        <div class="stat"><img src="./ui/i_note.png" alt=""><b id="stTempo">0:00</b><small>tempo</small></div>
+        <div class="stat"><img src="./ui/i_coin.png" alt=""><b id="stMoedas">0</b><small>moedas</small></div>
+      </div>
+      <p id="stTerr"></p>
+      <div id="nomeBox" hidden>
+        <label><span>Seu nome</span><input id="nomeRank" type="text" maxlength="14" autocomplete="off" placeholder="Pastor"></label>
+        <button id="btnSalvarNome" class="botao" type="button">Salvar no ranking</button>
+      </div>
+      <p id="nomeOk" hidden>✔ Salvo no ranking!</p>
+      <button id="btnAgain" class="botao vermelho grande" type="button">Jogar de novo</button>
+      <button id="btnOverRank" class="botao" type="button"><img src="./ui/i_coin.png" alt="">Ranking</button>
+      <button id="btnMenu" class="botao" type="button">Menu principal</button>
+      <button id="btnReview" class="botao" type="button" hidden>Avaliar ★</button>
+    </div>
+  </section>
 
   <script type="module" src="./src/main.js"></script>
 </body>

@@ -1,53 +1,165 @@
-// HUD, avisos e telas sobrepostas.
-const $ = (s) => document.querySelector(s);
+// HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
+import { sortearMelhorias } from './logic.js';
 
-const MELHORIAS = [
-  ['bota', 'Botas de pastor', 'Você e o rebanho correm mais'],
-  ['quique', 'Lã elástica', 'A ovelha quica em mais um saqueador'],
-  ['cabeca', 'Cabeça dura', 'Bonks empurram mais longe'],
-  ['mola', 'Perna de mola', 'Pulos mais altos'],
-  ['porteira', 'Porteira larga', 'Entrega no curral mais rápida'],
-  ['coracao', 'Ensopado', '+1 coração'],
-];
+const $ = (s) => document.querySelector(s);
+const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
+const TELAS = ['capa', 'menu', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
+const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function el(tag, texto) {
+  const e = document.createElement(tag);
+  e.textContent = texto; // textContent: o nome digitado nunca vira HTML
+  return e;
+}
+
+/** Número que sobe de 0 até o valor (sem animação se o usuário pediu menos movimento). */
+function contar(campo, alvo) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { campo.textContent = alvo; return; }
+  const ini = performance.now(), dur = 900;
+  const passo = (agora) => {
+    const k = Math.min((agora - ini) / dur, 1);
+    campo.textContent = Math.round(alvo * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
 
 export function criarUI() {
-  let avisoFim;
+  let avisoFim, lojaApi = null;
   const ui = {
     pausado: false,
+    tela: 'capa',
+    mostrar(nome) {
+      ui.tela = nome;
+      for (const id of TELAS) $('#' + id).hidden = id !== nome;
+      document.activeElement?.blur(); // senão o Espaço "clica" no botão de novo
+      ui.aoMudar?.(nome);
+    },
     atualizar(e, rebanho) {
-      $('#hearts').textContent = '❤'.repeat(Math.max(e.vidas, 0)) || '💀';
+      const vida = Math.max(e.vidas, 0);
+      $('#barraCheia').style.width = `${(vida / e.vidaMax) * 100}%`;
+      $('#barra').style.setProperty('--parte', `${100 / e.vidaMax}%`);
+      $('#barra').setAttribute('aria-valuemax', e.vidaMax);
+      $('#barra').setAttribute('aria-valuenow', vida);
+      $('#barraTexto').textContent = `${vida} / ${e.vidaMax}`;
       $('#flock').textContent = rebanho;
       $('#saved').textContent = `${e.salvos}/${e.meta}`;
       $('#bonks').textContent = e.bonks;
+      $('#moedas').textContent = e.moedas;
+      $('#territorio').textContent = `${TERRITORIOS[e.territorio] ?? ''} · Nv ${e.nivel}`;
     },
     avisar(texto) {
       $('#toast').textContent = texto;
       clearTimeout(avisoFim);
       avisoFim = setTimeout(() => { $('#toast').textContent = ''; }, 1600);
     },
-    oferecerMelhoria(aplicar) {
-      ui.pausado = true;
-      const opcoes = [...MELHORIAS].sort(() => Math.random() - 0.5).slice(0, 3);
-      $('#cards').replaceChildren(...opcoes.map(([id, nome, desc]) => {
-        const b = document.createElement('button');
-        const d = document.createElement('small');
+    /** Retorna false quando todas as melhorias já estão no máximo. */
+    oferecerMelhoria(niveis, aplicar, bonus = 0) {
+      const opcoes = sortearMelhorias(niveis, Math.random, bonus);
+      if (!opcoes.length) return false;
+      $('#cards').replaceChildren(...opcoes.map((m) => {
+        const b = document.createElement('button'), img = new Image(), meio = el('span', m.nome);
+        const nivel = niveis[m.id] ?? 0;
         b.type = 'button';
-        d.textContent = desc;
-        b.append(nome, d);
+        b.className = 'botao';
+        img.src = `./ui/${m.icone}.png`;
+        img.alt = '';
+        meio.append(el('small', m.desc));
+        b.append(img, meio, el('em', `Nv ${nivel + 1}/${m.max + bonus}`));
         b.onclick = () => {
-          aplicar(id);
-          $('#upgrade').hidden = true;
+          aplicar(m.id);
+          ui.mostrar(null);
           ui.pausado = false;
-          b.blur();
         };
         return b;
       }));
-      $('#upgrade').hidden = false;
+      ui.pausado = true;
+      ui.mostrar('upgrade');
+      return true;
     },
-    fim(e) {
-      const min = Math.floor(e.tempo / 60), s = String(Math.floor(e.tempo % 60)).padStart(2, '0');
-      $('#summary').textContent = `${e.salvos} ovelhas salvas · ${e.bonks} bonks · ${min}:${s} de resistência`;
-      $('#over').hidden = false;
+    /** Barra grande do chefe no topo (com retrato); info = { nome, vida, max, retrato } ou null. */
+    chefe(info) {
+      $('#chefeBox').hidden = !info;
+      if (!info) return;
+      $('#chefeNome').textContent = info.nome;
+      if (info.retrato) $('#chefeRetrato').src = info.retrato;
+      $('#chefeCheia').style.width = `${(info.vida / info.max) * 100}%`;
+      $('#chefeTexto').textContent = `${Math.ceil(info.vida)} / ${info.max}`;
+    },
+    /** Faixa grande no meio da tela (novo território, chefe, portal). */
+    banner(texto, cor = '#fff') {
+      const b = $('#banner');
+      b.textContent = texto;
+      b.style.color = cor;
+      b.classList.remove('mostra');
+      void b.offsetWidth; // reinicia a animação
+      b.classList.add('mostra');
+    },
+    dashLiberado(sim) {
+      $('#btnDash').hidden = !sim;
+    },
+    /** Mosteiro (bênção do monge + loja): o jogo fica pausado. api = { itens(), comprar(id), fechar(), moedas() }. */
+    abrirLoja(api) {
+      lojaApi = api;
+      $('#lojaTitulo').textContent = api.titulo;
+      $('#lojaMoedas').hidden = !api.moedas;
+      const montar = () => {
+        if (api.moedas) $('#lojaMoedas').textContent = `Suas moedas: ${api.moedas()}`;
+        const itens = api.itens();
+        $('#lojaItens').replaceChildren(...(itens.length ? itens : [{ vazio: true }]).map((i) => {
+          if (i.vazio) return el('p', api.moedas ? 'Nada para comprar agora. Melhorias novas vêm ao levar ovelhas ao curral!' : 'O monge não tem mais bênçãos agora.');
+          const b = document.createElement('button'), img = new Image(), meio = el('span', i.nome);
+          b.type = 'button';
+          b.className = 'botao';
+          b.disabled = (api.moedas?.() ?? 0) < i.custo;
+          img.src = `./ui/${i.icone}.png`;
+          img.alt = '';
+          meio.append(el('small', i.desc));
+          b.append(img, meio, el('em', i.custo === 0 ? 'Bênção' : (i.max ? `Nv ${i.nivel}/${i.max} · ` : '') + `${i.custo}`));
+          b.onclick = () => { api.comprar(i.id); montar(); };
+          return b;
+        }));
+      };
+      montar();
+      ui.pausado = true;
+      ui.mostrar('loja');
+    },
+    fecharLoja() {
+      if (ui.tela !== 'loja') return;
+      lojaApi?.fechar();
+      lojaApi = null;
+      ui.pausado = false;
+      ui.mostrar(null);
+    },
+    preencherRank(lista, destaque) {
+      const linhas = lista.map((r, i) => {
+        const tr = document.createElement('tr');
+        if (i === destaque) tr.className = 'novo';
+        tr.append(...[i + 1, r.nome, r.pontos, r.salvos, tempo(r.tempo)].map((v) => el('td', v)));
+        return tr;
+      });
+      if (!linhas.length) {
+        const tr = document.createElement('tr'), td = el('td', 'Nenhuma partida ainda.');
+        td.colSpan = 5;
+        tr.append(td);
+        linhas.push(tr);
+      }
+      $('#rankLinhas').replaceChildren(...linhas);
+    },
+    fim(e, pontos, posicao, venceu = false) {
+      $('#nomeOk').hidden = true;
+      $('#overTitulo').textContent = venceu ? 'Rebanho resgatado!' : 'Fim de pasto';
+      $('#overTitulo').className = `fita ${venceu ? 'fita-amarela' : 'fita-vermelha'}`;
+      const rec = $('#recorde');
+      rec.hidden = posicao < 0;
+      rec.textContent = posicao === 0 ? '🏆 Novo recorde!' : posicao > 0 ? `${posicao + 1}º lugar no seu ranking` : '';
+      $('#stSalvos').textContent = e.salvos;
+      $('#stBonks').textContent = e.bonks;
+      $('#stTempo').textContent = tempo(e.tempo);
+      $('#stMoedas').textContent = e.moedas;
+      $('#stTerr').textContent = venceu ? 'Você zerou os 3 territórios!' : `Chegou ao território ${TERRITORIOS[e.territorio]}`;
+      contar($('#pontosGrande'), pontos);
+      ui.mostrar('over');
     },
   };
   return ui;

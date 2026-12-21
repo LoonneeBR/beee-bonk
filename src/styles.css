@@ -1,41 +1,181 @@
 /* TOKENS VISUAIS — altere cores, fonte e espaçamentos aqui */
 :root {
   --fundo: #47abaf;
-  --painel: #f3e3c3;
   --tinta: #3b2a1f;
-  --botao: #e8613c;
-  --botao-borda: #8f2f1d;
-  --raio: 14px;
+  --claro: #fff6df;
   --espaco: 12px;
   --fonte: "Trebuchet MS", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: var(--fundo); font-family: var(--fonte); color: var(--tinta); }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+img { image-rendering: pixelated; }
 [hidden] { display: none !important; }
 
-/* HUD */
-#hud { position: fixed; top: var(--espaco); left: var(--espaco); display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
-.chip { background: var(--painel); border: 2px solid var(--tinta); border-radius: var(--raio); padding: 4px 10px; font-size: 15px; }
-#toast { position: fixed; top: 104px; left: 50%; translate: -50% 0; width: 90%; text-align: center; font-weight: bold; font-size: 22px; color: #fff; text-shadow: 0 2px 0 var(--tinta), 0 0 6px var(--tinta); pointer-events: none; }
+/* HUD: retrato + barra de vida */
+#hud { position: fixed; top: 6px; left: 6px; pointer-events: none; }
+#vida { display: flex; align-items: center; }
+#retrato { width: 84px; position: relative; z-index: 1; margin-right: -22px; filter: drop-shadow(0 3px 0 #0005); }
+#barra { position: relative; width: 210px; height: 46px; border-style: solid; border-width: 0 20px; border-image: url(/ui/bar.png) 0 26 fill / 0 20px; }
+#barraCheia { position: absolute; top: 9px; bottom: 11px; left: 0; width: 100%; background: url(/ui/bar_fill.png) 0 0 / 64px 100%; transition: width .2s; }
+#barra::after { content: ""; position: absolute; top: 9px; bottom: 11px; left: 0; width: 100%; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--parte, 33%) - 2px), var(--tinta) 0 var(--parte, 33%)); }
+#barraTexto { position: absolute; inset: 7px 0 11px; z-index: 1; display: grid; place-content: center; font-weight: bold; font-size: 14px; color: var(--claro); text-shadow: 0 1px 2px #000; }
+#contadores { display: flex; gap: 6px; margin: -6px 0 0 56px; }
+.chip { display: flex; align-items: center; gap: 4px; min-width: 58px; padding: 2px 8px; border-style: solid; border-width: 8px; border-image: url(/ui/paper.png) 40 fill / 8px; font-size: 16px; }
+.chip img { width: 22px; height: 22px; object-fit: contain; }
+#btnPause { position: fixed; top: 8px; right: 8px; width: 52px; height: 55px; padding-bottom: 6px; border: 0; background: url(/ui/square_blue.png) center / 100% 100%; font: bold 20px var(--fonte); color: var(--claro); cursor: pointer; }
+#toast { position: fixed; top: 140px; left: 50%; translate: -50% 0; width: 90%; text-align: center; font-weight: bold; font-size: 22px; color: #fff; text-shadow: 0 2px 0 var(--tinta), 0 0 6px var(--tinta); pointer-events: none; }
 
-/* PAINÉIS (início, melhoria, fim) */
-.panel { position: fixed; top: 50%; left: 50%; translate: -50% -50%; width: min(92vw, 520px); max-height: 92vh; overflow: auto; background: var(--painel); border: 4px solid var(--tinta); border-radius: var(--raio); padding: 24px; text-align: center; display: grid; gap: var(--espaco); }
-h1 { font-size: 44px; }
-.keys { font-size: 14px; line-height: 1.7; }
-.credit { font-size: 12px; opacity: .7; }
+/* TELAS (menu, ranking, opções, pausa, melhoria, fim) */
+.tela { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; padding: 10px; overflow: auto; background: #10303866; }
+#menu { background: linear-gradient(#10303822, #103038aa); }
 
-/* BOTÃO PRIMÁRIO — altere cor, borda e hover aqui */
-button { font: bold 18px var(--fonte); color: #fff; background: var(--botao); border: 3px solid var(--botao-borda); border-radius: var(--raio); padding: 12px 18px; cursor: pointer; }
-button:hover { filter: brightness(1.1); }
-button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+/* FITAS DE TÍTULO */
+.fita { flex: none; position: relative; z-index: 1; min-width: 280px; height: 84px; margin-bottom: -14px; padding-bottom: 14px; text-align: center; line-height: 62px; font-size: 32px; white-space: nowrap; color: var(--claro); text-shadow: 0 3px 0 var(--tinta), 0 0 4px var(--tinta); border-style: solid; border-width: 0 56px; border-image: url(/ui/ribbon_red.png) 0 80 fill / 0 56px; }
+.fita-azul { border-image-source: url(/ui/ribbon_blue.png); }
+.fita-amarela { border-image-source: url(/ui/ribbon_yellow.png); }
+#menu .fita { font-size: 40px; }
+
+/* PAINÉIS */
+.painel { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--espaco); width: min(94vw, 460px); text-align: center; border-style: solid; }
+.papel { border-width: 26px; border-image: url(/ui/paper.png) 40 fill / 26px; }
+.madeira { width: min(92vw, 360px); border-width: 30px 28px 40px; border-image: url(/ui/wood.png) 48 48 64 48 fill / 30px 28px 40px; }
+.lema, .credito { color: var(--claro); text-shadow: 0 2px 0 var(--tinta); }
+.lema { font-size: 15px; font-weight: bold; }
+.so-toque { display: none; }
+@media (pointer: coarse) { .so-toque { display: inline; } .so-teclado { display: none; } }
+.credito { font-size: 12px; }
+
+/* BOTÕES — altere tamanho, texto e hover aqui */
+.botao { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 220px; padding: 0 10px 6px; border-style: solid; border-width: 14px 14px 18px; border-image: url(/ui/btn_blue.png) 28 28 36 28 fill / 14px 14px 18px; background: none; font: bold 18px var(--fonte); color: var(--claro); text-shadow: 0 2px 0 var(--tinta); cursor: pointer; }
+.botao img { width: 24px; height: 24px; object-fit: contain; }
+.botao.vermelho { border-image-source: url(/ui/btn_red.png); }
+.botao.grande { font-size: 26px; min-width: 250px; }
+.botao:hover { filter: brightness(1.12); }
+.botao:active { translate: 0 3px; border-image-source: url(/ui/btn_blue_down.png); }
+.botao.vermelho:active { border-image-source: url(/ui/btn_red_down.png); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--claro); outline-offset: 2px; }
 button:disabled { opacity: .6; cursor: default; }
-#cards { display: grid; gap: var(--espaco); }
-#cards button small { display: block; font-weight: normal; font-size: 13px; }
+
+/* RANKING */
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 3px 4px; border-bottom: 1px solid #3b2a1f33; }
+tr.novo { background: #ffd23f77; font-weight: bold; }
+.nota { font-size: 12px; opacity: .75; }
+
+/* OPÇÕES */
+label { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco); width: 100%; font-weight: bold; }
+label span { display: flex; align-items: center; gap: 6px; }
+label img { width: 24px; height: 24px; object-fit: contain; }
+input { width: 55%; font: 16px var(--fonte); accent-color: #e8613c; }
+input[type="text"] { padding: 4px 8px; border: 2px solid var(--tinta); border-radius: 8px; background: var(--claro); }
+.ajuda { display: grid; gap: 6px; font-size: 13px; }
+
+/* MELHORIAS */
+#cards { display: grid; gap: var(--espaco); width: 100%; }
+#cards .botao { justify-content: flex-start; text-align: left; width: 100%; }
+#cards .botao img { width: 40px; height: 40px; }
+#cards small { display: block; font-weight: normal; font-size: 13px; }
+#cards em { margin-left: auto; font-style: normal; font-size: 13px; white-space: nowrap; }
 
 /* CONTROLES DE TOQUE */
 #touch > * { position: fixed; touch-action: none; user-select: none; }
 #stick { left: 24px; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; background: #fff4; border: 3px solid #fff8; }
 #stick i { position: absolute; left: 35px; top: 35px; width: 44px; height: 44px; border-radius: 50%; background: #fffc; }
-#btnThrow { right: 24px; bottom: 100px; width: 88px; height: 88px; border-radius: 50%; }
-#btnJump { right: 116px; bottom: 30px; width: 74px; height: 74px; border-radius: 50%; font-size: 14px; }
+#touch button { border: 0; background: url(/ui/round_red.png) center / 100% 100%; font: bold 17px var(--fonte); color: var(--claro); text-shadow: 0 2px 0 var(--tinta); padding-bottom: 8px; }
+#btnThrow { right: 24px; bottom: 100px; width: 88px; height: 94px; }
+#touch #btnJump { right: 116px; bottom: 30px; width: 74px; height: 79px; font-size: 14px; background-image: url(/ui/round_blue.png); }
+
+/* TELAS BAIXAS (celular deitado) */
+@media (max-height: 520px) {
+  .fita, #menu .fita { height: 60px; line-height: 44px; font-size: 24px; margin-bottom: -10px; padding-bottom: 10px; }
+  .painel { gap: 6px; }
+  .botao, .botao.grande { font-size: 16px; border-width: 8px 8px 11px; border-image-width: 8px 8px 11px; }
+  .credito { display: none; }
+  .lema { font-size: 12px; }
+}
+
+/* TUTORIAL ("Como jogar"): três cartões */
+.largo { width: min(94vw, 780px); }
+#dicas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--espaco); width: 100%; }
+.dica { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-style: solid; border-width: 22px; border-image: url(/ui/paper.png) 40 fill / 22px; font-size: 14px; }
+.dica h3 { font-size: 18px; }
+.figura { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; }
+.figura img { height: 60px; width: auto; max-width: 70px; object-fit: contain; }
+kbd { display: inline-block; min-width: 30px; margin: 2px; padding: 4px 6px; border: 2px solid var(--tinta); border-bottom-width: 5px; border-radius: 6px; background: var(--claro); font: bold 15px var(--fonte); }
+kbd.longa { min-width: 110px; }
+.joy, .pula { display: inline-grid; place-content: center; width: 56px; height: 56px; border-radius: 50%; background: #fff8; border: 3px solid var(--tinta); font-size: 11px; }
+.pula { background: url(/ui/round_blue.png) center / 100% 100%; border: 0; color: var(--claro); }
+@media (max-width: 720px) {
+  #dicas { grid-template-columns: 1fr; }
+  .dica { flex-direction: row; text-align: left; flex-wrap: wrap; }
+  .dica .figura { min-height: 0; min-width: 92px; }
+  .dica h3 { width: calc(100% - 110px); }
+  .dica p { width: 100%; }
+}
+
+/* SOBRE: moldura de madeira com pasto, ovelhas e etiquetas */
+.moldura canvas { width: 100%; height: min(52vh, 380px); border-radius: 6px; background: #7fb35a repeating-linear-gradient(45deg, #0000 0 14px, #ffffff10 14px 28px); touch-action: none; cursor: grab; }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.largo.moldura { position: relative; }
+#nomeBox { display: grid; gap: 8px; width: 100%; justify-items: center; }
+#nomeBox input { width: 60%; }
+#nomeOk { font-weight: bold; }
+
+/* CAMPANHA: barra do chefe, faixa de anúncio, loja e final */
+/* BARRA DO CHEFE — mesma arte da barra do jogador, só maior; altere largura/cor aqui */
+#chefeBox { position: fixed; top: 8px; left: 50%; translate: -50% 0; width: min(560px, 62vw); pointer-events: none; }
+#chefeNome { margin: 0 0 -4px 12px; font-weight: bold; font-size: 20px; color: #fff; text-shadow: 0 2px 0 var(--tinta), 0 0 6px var(--tinta); }
+#chefeLinha { display: flex; flex-direction: row-reverse; align-items: center; }
+#chefeRetrato { width: 92px; height: 92px; position: relative; z-index: 1; margin-right: -26px; filter: drop-shadow(0 3px 0 #0005); }
+#chefeBarra { position: relative; flex: 1; height: 56px; border-style: solid; border-width: 0 20px; border-image: url(/ui/bar.png) 0 26 fill / 0 20px; }
+#chefeCheia { position: absolute; top: 11px; bottom: 13px; left: 0; width: 100%; background: url(/ui/bar_fill.png) 0 0 / 64px 100%; transition: width .25s; }
+#chefeTexto { position: absolute; inset: 9px 0 13px; z-index: 1; display: grid; place-content: center; font-weight: bold; font-size: 16px; color: var(--claro); text-shadow: 0 1px 2px #000; }
+/* FAIXA DE ANÚNCIO — texto grande no meio da tela */
+#banner { position: fixed; top: 32%; left: 50%; translate: -50% 0; width: 94%; text-align: center; font-weight: bold; font-size: clamp(28px, 6vw, 56px); text-shadow: 0 4px 0 var(--tinta), 0 0 12px var(--tinta); pointer-events: none; opacity: 0; }
+#banner.mostra { animation: banner 2.4s ease-out; }
+@keyframes banner { 0% { opacity: 0; scale: .6; } 12% { opacity: 1; scale: 1.08; } 20% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #banner.mostra { animation-duration: .01s; animation-fill-mode: forwards; } }
+#lojaItens { display: grid; gap: var(--espaco); width: 100%; }
+#lojaItens .botao { justify-content: flex-start; text-align: left; }
+#lojaItens .botao:disabled { filter: grayscale(.7) brightness(.8); cursor: not-allowed; }
+#lojaItens small { display: block; font-weight: normal; font-size: 13px; }
+#lojaItens em { margin-left: auto; font-style: normal; font-size: 14px; white-space: nowrap; }
+#final .moldura { width: min(94vw, 760px); }
+#final canvas { height: min(52vh, 420px); }
+#touch #btnDash { right: 24px; bottom: 206px; width: 70px; height: 75px; font-size: 14px; }
+/* telas estreitas: a barra do chefe desce para não cobrir a vida do jogador */
+@media (max-width: 820px) { #chefeBox { top: 134px; width: min(420px, 94vw); } #chefeRetrato { width: 72px; height: 72px; } #chefeBarra { height: 46px; } #chefeCheia { top: 9px; bottom: 11px; } #chefeTexto { inset: 7px 0 11px; font-size: 14px; } #toast { top: 230px; } }
+
+/* TELA DE FIM DE JOGO — placar grande e cartões de estatística; altere cores/tamanhos aqui */
+#recorde { padding: 4px 16px; border-radius: 20px; background: var(--tinta); color: #ffd23f; font-weight: bold; font-size: 18px; letter-spacing: .5px; box-shadow: 0 3px 0 #0004; animation: pulo 1.2s ease-in-out infinite; }
+@keyframes pulo { 50% { translate: 0 -3px; } }
+#placar { display: grid; justify-items: center; line-height: 1; }
+#placar small { font-weight: bold; font-size: 14px; letter-spacing: 4px; color: #7a5a3a; }
+#pontosGrande { font-size: clamp(54px, 14vw, 84px); color: #ffd23f; -webkit-text-stroke: 3px var(--tinta); paint-order: stroke fill; text-shadow: 0 5px 0 var(--tinta); }
+#stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: 100%; }
+.stat { display: grid; grid-template-columns: 30px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 6px 10px; border-radius: 10px; background: #3b2a1f14; border: 2px solid #3b2a1f33; text-align: left; }
+.stat img { grid-row: 1 / 3; width: 30px; height: 30px; object-fit: contain; }
+.stat b { font-size: 22px; line-height: 1; }
+.stat small { font-size: 12px; color: #7a5a3a; }
+#stTerr { font-weight: bold; color: #7a5a3a; }
+@media (prefers-reduced-motion: reduce) { #recorde { animation: none; } }
+
+/* CAPA (tela de entrada) — título grande, rebanho saltitante e convite para começar */
+#capa { gap: 18px; justify-content: center; background: radial-gradient(ellipse at center, #10303822 30%, #103038cc 100%); cursor: pointer; }
+#capaLogo { display: grid; justify-items: center; animation: entra .8s ease-out both; }
+#capa { overflow: hidden; }
+#capa .fita { min-width: min(60vw, 380px); height: 104px; line-height: 80px; font-size: clamp(34px, 9vw, 64px); margin-bottom: 0; padding: 0 0 18px; }
+#capaLema { margin: 6px 0 0; font-weight: bold; font-size: clamp(16px, 3.6vw, 22px); color: var(--claro); text-shadow: 0 2px 0 var(--tinta), 0 0 8px var(--tinta); letter-spacing: 1px; }
+#capaToque { margin: 40px 0 0; font-weight: bold; font-size: clamp(18px, 4vw, 26px); color: var(--claro); text-shadow: 0 2px 0 var(--tinta), 0 0 8px var(--tinta); }
+#capaToque[data-pronto] { animation: pisca 1.4s ease-in-out infinite; }
+#capaCred { color: var(--claro); text-shadow: 0 1px 2px var(--tinta); opacity: .85; }
+@keyframes entra { from { opacity: 0; translate: 0 -30px; } }
+@keyframes salta { 50% { translate: 0 -16px; } }
+@keyframes pisca { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #capaLogo, #capaToque { animation: none !important; } }
+
+/* CURSOR PERSONALIZADO (Tiny Swords Cursor_02) — troque o arquivo em public/ui/cursor.png ou o ponto ativo (9 2) aqui */
+:root { --cursor: url(/ui/cursor.png) 9 2, auto; }
+html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaItens .botao { cursor: var(--cursor); }
+#lojaItens .botao:disabled, button:disabled { cursor: var(--cursor); }

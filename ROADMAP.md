@@ -1,8 +1,8 @@
 # ROADMAP — Bééé-Bonk
 
-**Status:** AGUARDANDO APROVAÇÃO (Fase 1)
-**Próximo Passo:** jogar o protótipo e dizer se o controle e o bonk são gostosos.
-**% Concluído:** 0% (só conta fase aprovada; 5 fases de peso igual)
+**Status:** AGUARDANDO APROVAÇÃO (Fases 2, 3 e 4)
+**Próximo Passo:** você joga a campanha inteira (moedas, 4 expansões, comerciante, torre, dash, chefe, portal, 3 territórios, final) e aponta ajustes de equilíbrio; aprovando, começa a Fase 5 (polimento).
+**% Concluído:** 14% (1 de 7 fases aprovada; pesos iguais)
 **Atualizado em:** 2026-12-20
 
 ## Objetivo
@@ -24,17 +24,22 @@ JavaScript, Three.js, Vite. Arte Tiny Swords (Pixel Frog). Som sintetizado em We
 | Fase | Entregáveis | Dependências | Status | Testes/evidências |
 |---|---|---|---|---|
 | 1. Protótipo | Câmera 2.5D, ilha, rebanho em fila, arremesso, saqueadores, curral, melhorias, som, toque | — | APROVADA | 4 testes unitários; build; robô jogador; telas desktop e celular |
-| 2. Os 10 minutos | 3 ilhas, ovelhas especiais, chefes, progressão entre partidas, tutorial | Fase 1 | NÃO INICIADA | — |
-| 3. Polimento | Efeitos, tremor de tela, música melhor, segredo do pato, opção de volume | Fase 2 | NÃO INICIADA | — |
-| 4. Publicação | SDK VibeJam, hospedagem HTTPS, capa 16:9, textos e créditos, envio | Conta e ID `vj_` (usuário) | NÃO INICIADA | — |
-| 5. Ajustes por feedback | Balanceamento e correções permitidas | Fase 4 | NÃO INICIADA | — |
+| 2. Base e interface | Arqueiros, golpes animados, dificuldade, menu (Jogar, Ranking, Opções, Sobre), tutorial em 3 cartões, barra de vida com retrato, curral que cresce, melhorias com limite, nome no fim da partida, ajuste de hitbox e colisão | Fase 1 | AGUARDANDO APROVAÇÃO | 8 testes; build; robô jogador; telas conferidas no navegador |
+| 3. Moedas e expansões | Inimigos soltam moedas; comprar 8 terrenos em volta da ilha; cada um traz um edifício sorteado a cada partida (mosteiro: dash e pulo duplo; quartel: ovelha-bomba; torres de arqueiro) | Fase 2 | AGUARDANDO APROVAÇÃO | 15 testes unitários; compras de 4 expansões, torre e dash simuladas no navegador; robô sem erros |
+| 4. Chefe, portal e territórios | Chefe lanceiro (estocada com investida) e barra grande com retrato; portal; territórios amarelo, vermelho e preto com buffs mantidos; final com cena das ovelhas e créditos | Fase 3 | AGUARDANDO APROVAÇÃO | Simulado no navegador: chefe com guarda/vulnerável, portal, 3 territórios, cena final; sem teste de equilíbrio por humano |
+| 5. Polimento | Efeitos, tremor de tela, música melhor, segredo do pato | Fase 4 | NÃO INICIADA | — |
+| 6. Publicação | SDK VibeJam, hospedagem HTTPS, capa 16:9, textos e créditos, envio | Conta e ID `vj_` (usuário) | NÃO INICIADA | — |
+| 7. Ajustes por feedback | Balanceamento e correções permitidas | Fase 6 | NÃO INICIADA | — |
+
+Detalhes da campanha (Fases 3 e 4): `docs/game-design.md`.
 
 **Aceite da Fase 1:** o usuário joga e aprova o controle, a fila e o arremesso.
 
 ## Bloqueios e riscos
-- Platôs escondem parte do que está logo ao norte deles (avaliar na Fase 2).
+- Platôs escondem parte do que está logo ao norte deles.
+- Escopo da campanha é grande para o prazo de envio (26/12); ver ordem de corte em `docs/game-design.md`.
 - O robô de teste não desvia; o tempo dele não mede a dificuldade.
-- Partidas curtas: o robô de teste morre em cerca de 3 minutos; a jam exige 10 para avaliar (Fase 2).
+- A avaliação exige 10 minutos somados com a aba visível, não numa só partida. Partidas de cerca de 2 min precisam de motivo para recomeçar: as moedas e expansões (Fase 3) e os territórios (Fase 4) são o motivo para voltar.
 - Licença do Tiny Swords: conferir na página do pacote antes de publicar; não subir `_assets/` em repositório público.
 - Áudio e controles de toque ainda não foram testados por uma pessoa em aparelho real.
 
@@ -46,5 +51,6 @@ JavaScript, Three.js, Vite. Arte Tiny Swords (Pixel Frog). Som sintetizado em We
 Criar conta na VibeJam, cadastrar o jogo (ID `vj_`) e pagar a inscrição por Pix.
 
 ## Histórico de aprovações
+- 2026-12-20: pedido de campanha (moedas, expansões, chefe, portal, 3 territórios, final) registrado; aguardando aprovação do plano.
 - 2026-12-20: Fase 1 (protótipo) aprovada pelo usuário.
 - 2026-12-20: ideia "Bééé-Bonk em 2.5D" aprovada para protótipo.

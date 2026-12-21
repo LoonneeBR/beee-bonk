@@ -1,19 +1,47 @@
-// Estado e regras em tempo real: pastor, rebanho, saqueadores, melhorias.
-import { CFG, MAPA, CURRAL } from './config.js';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro } from './logic.js';
-import { Billboard, sombra } from './sprites.js';
+// Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
+import * as THREE from 'three';
+import { CFG, CAMPANHA, MELHORIAS, MAPA } from './config.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes } from './logic.js';
+import { Billboard, Rotulo, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
 
 const DEGRAU = 0.15;
+const geoFlecha = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); // deitada, ponta para +x
 const acaso = (a, b) => a + Math.random() * (b - a);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function criarJogo(cena, ui) {
-  let ovelhas = [], fila = [], saqueadores = [], efeitos = [];
-  let pastor, trilha, mods, estado;
+// Regiões compráveis: onde fica o edifício (x,z) e a placa de compra do terreno (px,pz) na ilha inicial.
+// Cada partida sorteia que edifício nasce em cada uma (ver sortearConstrucoes).
+const REGIOES_INFO = {
+  oeste: { nome: 'Oeste', x: 4.5, z: 14.5, px: 9.5, pz: 17.5 },
+  leste: { nome: 'Leste', x: 35.5, z: 14.5, px: 30.5, pz: 17.5 },
+  norte: { nome: 'Norte', x: 19.5, z: 4.8, px: 19.5, pz: 10.5 },
+  sul: { nome: 'Sul', x: 19.5, z: 25.5, px: 19.5, pz: 21.5 },
+  noroeste: { nome: 'Noroeste', x: 5.5, z: 4.8, px: 10.5, pz: 11.5 },
+  nordeste: { nome: 'Nordeste', x: 33.5, z: 4.8, px: 29.5, pz: 11.5 },
+  sudoeste: { nome: 'Sudoeste', x: 5.5, z: 25.5, px: 14.5, pz: 22.5 },
+  sudeste: { nome: 'Sudeste', x: 33.5, z: 25.5, px: 27.5, pz: 21.5 },
+};
+const SPRITE_TIPO = {
+  torre: { nome: 'tower', escala: 0.75 },
+  mosteiro: { nome: 'monastery', escala: 0.6 },
+  comerciante: { nome: 'house', escala: 0.9 },
+  quartel: { nome: 'barracks', escala: 0.7 },
+};
+const NOME_TIPO = { torre: 'torre de arqueiro', mosteiro: 'mosteiro (bênção do monge)', comerciante: 'comerciante', quartel: 'quartel (ovelha-bomba)' };
+const PORTAL = { x: 27.5, z: 18.5 };
 
-  function ator(nome, x, z, escala = 1, raio = 0.3) {
-    const a = { x, z, y: alturaEm(MAPA, x, z) ?? 0, vx: 0, vz: 0, vy: 0, sprite: new Billboard(nome, escala), sombra: sombra(raio) };
+export function criarJogo(cena, ui, mundo) {
+  let ovelhas = [], fila = [], saqueadores = [], efeitos = [], flechas = [], moedas = [], tiros = [];
+  let pastor, trilha, mods, estado, curral = curralNo(0);
+  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null;
+
+  const terr = () => CAMPANHA.territorios[estado.territorio];
+  /** Nome da folha de sprite do inimigo no território atual (ex.: raider_run_y). */
+  const spr = (papel, acao) => `${papel}_${acao}_${terr().id}`;
+
+  function ator(nome, x, z, escala = 1, raio = 0.3, tinta = null) {
+    const a = { x, z, y: alturaEm(MAPA, x, z) ?? 0, vx: 0, vz: 0, vy: 0, sprite: new Billboard(nome, escala, tinta), sombra: sombra(raio) };
     cena.add(a.sprite.mesh, a.sombra);
     return a;
   }
@@ -23,18 +51,23 @@ export function criarJogo(cena, ui) {
   }
 
   function pontoEmTerra(longeDe, minimo) {
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 300; i++) {
       const x = acaso(1, MAPA[0].length - 1), z = acaso(1, MAPA.length - 1);
-      if (alturaEm(MAPA, x, z) === 0 && !dentro(CURRAL, x, z) && (!longeDe || dist({ x, z }, longeDe) >= minimo)) return { x, z };
+      if (alturaEm(MAPA, x, z) === 0 && !dentro(curral, x, z) && (!longeDe || dist({ x, z }, longeDe) >= minimo)) return { x, z };
     }
-    return { x: 12, z: 10 };
+    return { x: CFG.inicio.x, z: CFG.inicio.z };
   }
 
   /** Anda respeitando paredões; `podeCair` deixa empurrões jogarem o alvo na água. */
   function mover(a, dx, dz, podeCair = false) {
     for (const [mx, mz] of [[dx, 0], [0, dz]]) {
       const h = alturaEm(MAPA, a.x + mx, a.z + mz);
-      if (h === null ? podeCair : h <= a.y + DEGRAU) {
+      // O sprite é inclinado para trás: colado na frente de um platô ele "afunda" na parede.
+      // Quem está no chão fica a CFG.folgaParede de distância do paredão (ao norte).
+      // Quem já está na faixa (empurrado, nascido ali) pode sair, mas não avançar mais.
+      const naFaixa = (x, z) => (alturaEm(MAPA, x, z - CFG.folgaParede) ?? 0) > a.y + DEGRAU;
+      const encostaNaParede = naFaixa(a.x + mx, a.z + mz) && (!naFaixa(a.x, a.z) || mz < 0);
+      if (h === null ? podeCair : h <= a.y + DEGRAU && !encostaNaParede) {
         a.x += mx;
         a.z += mz;
       }
@@ -65,84 +98,235 @@ export function criarJogo(cena, ui) {
     efeitos.push({ b, resta: b.folha.quadros / 14 });
   }
 
-  function novaOvelha(longeDe = pastor) {
+  /* ---------- ovelhas ---------- */
+
+  /** `tinta`: cor opcional (ovelha-bomba). */
+  function novaOvelha(longeDe = pastor, tinta = null) {
     const p = pontoEmTerra(longeDe, 5);
-    const o = ator('sheep_idle', p.x, p.z, 0.9, 0.28);
+    const o = ator('sheep_idle', p.x, p.z, 0.9, 0.28, tinta);
     o.modo = 'solta';
     o.pausa = acaso(0, 2);
     ovelhas.push(o);
+    return o;
   }
 
+  /* ---------- moedas ---------- */
+
+  function soltarMoedas(x, z, y, qtd) {
+    for (let i = 0; i < qtd; i++) {
+      const b = new Billboard('coin', 0.5);
+      cena.add(b.mesh);
+      const ang = acaso(0, Math.PI * 2), v = acaso(1, 3);
+      moedas.push({ x, z, y: y + 0.4, vx: Math.cos(ang) * v, vz: Math.sin(ang) * v, vy: acaso(3, 5), b, idade: 0 });
+    }
+  }
+  function removerMoeda(m) {
+    cena.remove(m.b.mesh);
+    m.b.descartar();
+    moedas.splice(moedas.indexOf(m), 1);
+  }
+  function atualizarMoedas(dt) {
+    for (const m of [...moedas]) {
+      m.idade += dt;
+      const chao = alturaEm(MAPA, m.x, m.z);
+      m.vy -= CFG.gravidade * dt;
+      m.x += m.vx * dt;
+      m.z += m.vz * dt;
+      m.y += m.vy * dt;
+      if (chao !== null && m.y < chao + 0.15) {
+        m.y = chao + 0.15;
+        m.vy = m.vy < -2 ? -m.vy * 0.4 : 0;
+        m.vx *= 0.7;
+        m.vz *= 0.7;
+      }
+      const d = dist(m, pastor);
+      if (m.idade > 0.5 && d < 2.4) { // ímã: a moeda voa até o pastor
+        m.x += ((pastor.x - m.x) / (d || 1)) * 7 * dt;
+        m.z += ((pastor.z - m.z) / (d || 1)) * 7 * dt;
+      }
+      if (m.idade > 0.3 && d < 0.8 && Math.abs(pastor.y + 0.3 - m.y) < 1.3) {
+        estado.moedas++;
+        som.moeda();
+        if (!estado.viuMoeda) {
+          estado.viuMoeda = true;
+          ui.avisar('Moedas! Compre terrenos nas placas douradas.');
+        }
+        removerMoeda(m);
+        continue;
+      }
+      if (m.idade > CAMPANHA.duracaoMoeda || m.y < -3) {
+        removerMoeda(m);
+        continue;
+      }
+      m.b.mesh.visible = m.idade < CAMPANHA.duracaoMoeda - 3 || Math.floor(m.idade * 8) % 2 === 0; // pisca ao sumir
+      m.b.mesh.position.set(m.x, m.y, m.z);
+      m.b.animar(dt, 1);
+    }
+  }
+
+  /* ---------- inimigos ---------- */
+
   function novoSaqueador() {
-    const p = pontoEmTerra(pastor, 8);
-    const s = ator('raider_idle', p.x, p.z, 0.95, 0.35);
-    s.tonto = 0.8; // tempo para o jogador perceber a chegada
-    s.vida = estado.tempo > 150 && Math.random() < 0.3 ? 2 : 1;
-    if (s.vida === 2) s.sprite.mesh.scale.setScalar(1.3); // o grandão aguenta dois bonks
+    const onda = ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, terr());
+    const arqueiros = saqueadores.filter((i) => i.tipo === 'archer').length;
+    // garante o primeiro arqueiro e depois mistura com os guerreiros
+    const tipo = arqueiros < onda.maxArqueiros && (arqueiros === 0 || Math.random() < 0.35) ? 'archer' : 'raider';
+    const p = pontoEmTerra(pastor, 7);
+    const s = ator(spr(tipo, 'idle'), p.x, p.z, 0.95, 0.35);
+    s.tipo = tipo;
+    s.golpe = null;
+    s.recarga = 0.4;
+    s.tonto = 0.7; // tempo para o jogador perceber a chegada
+    s.grande = tipo === 'raider' && Math.random() < onda.chanceGrandao;
+    s.vida = estado.territorio + 1 + (s.grande ? 1 : 0); // amarelo 1 hit, vermelho 2, preto 3; o grandão aguenta +1
+    if (s.grande) s.sprite.mesh.scale.setScalar(1.3); // o grandão aguenta dois bonks
     saqueadores.push(s);
     efeito('splash', s.x, s.y, s.z, 0.6);
   }
 
-  function reiniciar() {
+  /* ---------- reinício e territórios ---------- */
+
+  /** Remove tudo que é dinâmico (menos o pastor): ovelhas, inimigos, moedas, construções, chefe. */
+  function limparMundo() {
     [...ovelhas, ...saqueadores].forEach(remover);
     efeitos.forEach((e) => { cena.remove(e.b.mesh); e.b.descartar(); });
-    if (pastor) remover(pastor);
+    flechas.forEach((f) => cena.remove(f.mesh));
+    tiros.forEach((t) => cena.remove(t.mesh));
+    [...moedas].forEach(removerMoeda);
+    marcadores.forEach(removerMarcador);
+    construcoes.forEach((c) => {
+      cena.remove(c.b.mesh, c.s);
+      c.b.descartar();
+      if (c.monge) { cena.remove(c.monge.mesh); c.monge.descartar(); }
+      if (c.mongeRot) { cena.remove(c.mongeRot.mesh); c.mongeRot.descartar(); }
+    });
+    for (const t of torres) { cena.remove(t.arqueiro.mesh); t.arqueiro.descartar(); }
+    if (portal) removerPortal();
+    if (chefe) { remover(chefe); chefe.rotulo.mesh.parent?.remove(chefe.rotulo.mesh); chefe.rotulo.descartar(); }
     ovelhas = [];
     fila = [];
     saqueadores = [];
     efeitos = [];
-    mods = { velocidade: 1, quiques: CFG.quiquesBase, forca: 1, pulo: 1, curral: 1 };
-    estado = { tempo: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, nivel: 0, meta: CFG.metaMelhoria, onda: 6, invencivel: 0, curralEspera: 0 };
-    pastor = ator('pawn_idle', 11.5, 10.5, 1, 0.35);
-    trilha = [{ x: pastor.x, z: pastor.z }];
+    flechas = [];
+    tiros = [];
+    marcadores = [];
+    construcoes = [];
+    torres = [];
+    chefe = null;
+    ui.chefe(null);
+  }
+
+  /** Povoa a ilha inicial: ovelhas, pontos de compra. */
+  function povoar() {
     for (let i = 0; i < CFG.ovelhasNoMapa; i++) novaOvelha();
     // três ovelhas já perto, para o primeiro bonk acontecer nos primeiros segundos
-    ovelhas.slice(0, 3).forEach((o, i) => { o.x = [9.6, 13.4, 14.4][i]; o.z = 10.5; o.y = 0; });
+    ovelhas.slice(0, 3).forEach((o, i) => { o.x = [17.6, 21.4, 22.4][i]; o.z = 18.5; o.y = 0; });
+    estado.layout = sortearConstrucoes(Object.keys(REGIOES_INFO), Math.random, estado.territorio <= 1); // muda a cada partida e a cada território
+    for (const [regiao, r] of Object.entries(REGIOES_INFO)) marcadores.push(criarMarcador({ tipo: 'expansao', regiao, nome: r.nome, x: r.px, z: r.pz }));
+    estado.compras = {};
+    estado.expansoes = 0;
+    estado.bomba = false;
+    estado.bombaEm = 0;
+  }
+
+  function reiniciar() {
+    limparMundo();
+    if (pastor) remover(pastor);
+    mundo.fechar();
+    mods = { velocidade: 1, quiques: CFG.quiquesBase, forca: 1, pulo: 1, curral: 1 };
+    curral = curralNo(0);
+    mundo.ajustarCurral(curral);
+    estado = {
+      tempo: 0, tempoTerr: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, vidaMax: CFG.coracoes, niveis: {}, nivel: 0,
+      meta: CFG.metaMelhoria, onda: 4, recarga: 0, invencivel: 0, curralEspera: 0,
+      moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, dashT: 0, dashRecarga: 0, vitoria: false, loja: false, lojaTrava: false, lojaComprou: {},
+    };
+    pastor = ator('pawn_idle', CFG.inicio.x, CFG.inicio.z, 1, 0.35);
+    trilha = [{ x: pastor.x, z: pastor.z }];
+    povoar();
+    ui.dashLiberado(false);
     ui.atualizar(estado, 0);
   }
+
+  /** Passa ao próximo território: só a ilha inicial de novo, mas com todos os buffs. */
+  function proximoTerritorio() {
+    limparMundo();
+    mundo.fechar();
+    estado.territorio++;
+    estado.tempoTerr = 0;
+    estado.onda = 6;
+    estado.vidas = estado.vidaMax;
+    estado.invencivel = 2;
+    estado.loja = false;
+    estado.lojaComprou = {};
+    estado.bencao = false; // o monge oferece uma nova bênção neste território
+    Object.assign(pastor, { x: CFG.inicio.x, z: CFG.inicio.z, y: 0, vx: 0, vz: 0, vy: 0 });
+    trilha = [{ x: pastor.x, z: pastor.z }];
+    povoar();
+    som.nivel();
+    ui.banner(`Território ${terr().nome}`, terr().cor);
+  }
+
+  /* ---------- arremesso e golpes ---------- */
 
   function soltar(o, vx = 0, vz = 0) {
     o.modo = 'solta';
     o.vx = vx;
     o.vz = vz;
     o.vy = vx || vz ? 3 : 0;
-    o.pausa = 1.2; // só pode ser recrutada de novo depois de se recompor
+    o.pausa = 1.2;
+    o.espera = 1.2; // só pode ser recrutada de novo depois de se recompor
     o.ultimo = null;
     o.sprite.plano.rotation.z = 0;
   }
 
   function lancar(dir) {
-    const o = fila.pop();
+    if (estado.recarga > 0) return;
+    estado.recarga = CFG.recargaArremesso;
+    pastor.golpe = 0;
+    const ib = fila.findIndex((x) => x.bomba); // a ovelha-bomba sai primeiro
+    const o = ib >= 0 ? fila.splice(ib, 1)[0] : fila.pop();
     if (!o) return ui.avisar('Sem ovelhas! Recrute mais.');
-    // mira automática no saqueador mais próximo; sem alvo, vai para onde o pastor olha
+    // mira automática no saqueador mais próximo (ou no chefe); sem alvo, vai para onde o pastor olha
     let alvo, menor = CFG.alcanceArremesso;
-    for (const s of saqueadores) if (dist(s, pastor) < menor) { menor = dist(s, pastor); alvo = s; }
+    for (const s of chefe ? [...saqueadores, chefe] : saqueadores) if (dist(s, pastor) < menor) { menor = dist(s, pastor); alvo = s; }
     const d = alvo ? { x: (alvo.x - pastor.x) / (menor || 1), z: (alvo.z - pastor.z) / (menor || 1) } : dir;
     Object.assign(o, {
       modo: 'voando', x: pastor.x, z: pastor.z, y: pastor.y + 0.6,
       vx: d.x * CFG.velArremesso, vz: d.z * CFG.velArremesso, vy: 2.2, quiques: mods.quiques,
     });
     o.sprite.lado = Math.sign(d.x) || 1;
+    pastor.sprite.lado = o.sprite.lado;
     som.lanca();
+  }
+
+  /** Empurra e fere um inimigo comum; solta moedas quando ele cai. Serve ao bonk e à torre. */
+  function golpear(s, nx, nz, forca, dano = 1) {
+    s.vx = nx * CFG.empurrao * forca;
+    s.vz = nz * CFG.empurrao * forca;
+    s.vy = 4;
+    s.tonto = 1.1;
+    s.golpe = null; // a pancada interrompe o ataque
+    s.vida -= dano;
+    if (s.vida <= 0 && !s.pagou) {
+      s.pagou = true;
+      soltarMoedas(s.x, s.z, s.y, s.grande ? CAMPANHA.moedas.grandao : CAMPANHA.moedas[s.tipo]);
+    }
+    efeito('dust', s.x, s.y, s.z, 1.6 * forca);
   }
 
   function bonk(s, o) {
     const f = forcaDoBonk(fila.length) * mods.forca;
     const m = Math.hypot(o.vx, o.vz) || 1;
-    s.vx = (o.vx / m) * CFG.empurrao * f;
-    s.vz = (o.vz / m) * CFG.empurrao * f;
-    s.vy = 4;
-    s.tonto = 1.4;
-    s.vida -= 1;
     estado.bonks++;
     som.bonk();
-    efeito('dust', s.x, s.y, s.z, 1.6 * f);
+    golpear(s, o.vx / m, o.vz / m, f);
   }
 
   function dano(s) {
-    if (estado.invencivel > 0) return;
+    if (estado.invencivel > 0 || estado.dashT > 0) return;
     estado.vidas--;
-    estado.invencivel = 2;
+    estado.invencivel = CFG.invencivel;
     som.dano();
     ui.avisar('Ai! O rebanho se assustou!');
     // metade da fila se espalha
@@ -155,22 +339,43 @@ export function criarJogo(cena, ui) {
   function atualizarPastor(dt, inp) {
     const noChao = gravidade(pastor, dt);
     const v = CFG.velocidade * mods.velocidade;
-    mover(pastor, (inp.x * v + pastor.vx) * dt, (inp.z * v + pastor.vz) * dt);
+    const m = Math.hypot(inp.x, inp.z);
+    if (m) pastor.dir = { x: inp.x / m, z: inp.z / m };
+    estado.dashRecarga -= dt;
+    if (inp.dash && estado.dash && estado.dashRecarga <= 0) {
+      estado.dashT = CAMPANHA.dash.duracao;
+      estado.dashRecarga = CAMPANHA.dash.recarga;
+      efeito('dust', pastor.x, pastor.y, pastor.z, 1);
+      som.dash();
+    }
+    if (estado.dashT > 0) {
+      estado.dashT -= dt;
+      const d = pastor.dir ?? { x: pastor.sprite.lado, z: 0 };
+      mover(pastor, d.x * CAMPANHA.dash.velocidade * dt, d.z * CAMPANHA.dash.velocidade * dt);
+    } else {
+      mover(pastor, (inp.x * v + pastor.vx) * dt, (inp.z * v + pastor.vz) * dt);
+    }
     pastor.vx *= Math.exp(-6 * dt);
     pastor.vz *= Math.exp(-6 * dt);
+    if (noChao) pastor.duplo = false;
     if (inp.pular && noChao) {
       pastor.vy = CFG.pulo * mods.pulo;
       som.pulo();
+    } else if (inp.pular && estado.pulo2 && !pastor.duplo) {
+      pastor.duplo = true; // pulo duplo comprado no mosteiro
+      pastor.vy = CFG.pulo * mods.pulo * 0.9;
+      efeito('dust', pastor.x, pastor.y, pastor.z, 0.8);
+      som.pulo();
     }
-    const m = Math.hypot(inp.x, inp.z);
-    if (inp.x) pastor.sprite.lado = Math.sign(inp.x);
-    if (m) pastor.dir = { x: inp.x / m, z: inp.z / m };
-    pastor.sprite.usar(m ? 'pawn_run' : 'pawn_idle');
+    if (inp.x && pastor.golpe == null) pastor.sprite.lado = Math.sign(inp.x);
     if (dist(pastor, trilha[0]) > 0.08) {
       trilha.unshift({ x: pastor.x, z: pastor.z });
       if (trilha.length > 1200) trilha.pop();
     }
+    estado.recarga -= dt;
     if (inp.lancar) lancar(pastor.dir ?? { x: 1, z: 0 });
+    if (pastor.golpe != null && (pastor.golpe += dt) >= 0.3) pastor.golpe = null;
+    pastor.sprite.usar(pastor.golpe != null ? 'pawn_hit' : m ? 'pawn_run' : 'pawn_idle');
     pastor.sprite.mesh.visible = estado.invencivel <= 0 || Math.floor(estado.invencivel * 12) % 2 === 0;
   }
 
@@ -195,7 +400,12 @@ export function criarJogo(cena, ui) {
     o.vy -= CFG.gravidade * 0.35 * dt;
     o.y += o.vy * dt;
     o.sprite.plano.rotation.z += 14 * dt * o.sprite.lado;
+    if (chefe && chefe.fase !== 'morto' && o.ultimo !== chefe && dist(chefe, o) < 1.2 && Math.abs(chefe.y - o.y) < 2) {
+      acertarChefe(o);
+      return;
+    }
     const alvo = saqueadores.find((s) => s !== o.ultimo && dist(s, o) < 0.75 && Math.abs(s.y - o.y) < 1.4);
+    if (alvo && o.bomba) return explodir(o);
     if (alvo) {
       bonk(alvo, o);
       o.ultimo = alvo;
@@ -209,11 +419,15 @@ export function criarJogo(cena, ui) {
         beee(1.4);
       } else soltar(o, -o.vx * 0.2, -o.vz * 0.2);
     }
-    if (o.modo === 'voando' && o.y <= (alturaEm(MAPA, o.x, o.z) ?? -1)) soltar(o);
+    if (o.modo === 'voando' && o.y <= (alturaEm(MAPA, o.x, o.z) ?? -1)) {
+      if (o.bomba) explodir(o); // a bomba também explode ao cair
+      else soltar(o);
+    }
   }
 
-  function ovelhaSolta(o, dt) {
+  function ovelhaSolta(o, dt, recrutavel = true) {
     o.pausa -= dt;
+    if (o.espera > 0) o.espera -= dt;
     if (o.pausa < -1.5) {
       o.pausa = acaso(1, 3);
       o.rumo = acaso(0, Math.PI * 2);
@@ -233,10 +447,11 @@ export function criarJogo(cena, ui) {
       som.agua();
       Object.assign(o, pontoEmTerra(pastor, 5), { y: 0, vx: 0, vz: 0 });
     }
-    if (o.pausa < 0.9 && dist(o, pastor) < 0.7 && Math.abs(o.y - pastor.y) < 0.8) {
+    // raio generoso: a arte é bem maior que o ponto dos pés
+    if (recrutavel && !(o.espera > 0) && dist(o, pastor) < CFG.raioRecrutar && Math.abs(o.y - pastor.y) < 0.8) {
       o.modo = 'fila';
       fila.push(o);
-      beee();
+      beee(o.bomba ? 1.6 : 1);
     }
     return andando;
   }
@@ -245,23 +460,126 @@ export function criarJogo(cena, ui) {
     for (const o of [...ovelhas]) {
       let andando = true;
       if (o.modo === 'fila') andando = ovelhaNaFila(o, dt);
-      else if (o.modo === 'voando') ovelhaVoando(o, dt);
+      else if (o.modo === 'voando') {
+        ovelhaVoando(o, dt);
+        if (!ovelhas.includes(o)) continue; // explodiu
+      }
       else andando = ovelhaSolta(o, dt);
       o.sprite.usar(andando ? 'sheep_move' : 'sheep_idle');
       desenhar(o, dt, 8);
     }
   }
 
+  /* ---------- flechas inimigas ---------- */
+
+  function atirar(s) {
+    // flechas miram onde o pastor está no instante do disparo
+    const dx = pastor.x - s.x, dz = pastor.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const mesh = new THREE.Mesh(geoFlecha, material('arrow'));
+    mesh.rotation.y = Math.atan2(-dz, dx);
+    cena.add(mesh);
+    const y = s.y + 0.45;
+    const vy = (pastor.y + 0.4 - y) / (d / CFG.velFlecha); // sobe ou desce até o peito do pastor
+    const f = { mesh, x: s.x, z: s.z, y, vy, vx: (dx / d) * CFG.velFlecha, vz: (dz / d) * CFG.velFlecha, resta: 1.4 };
+    mesh.position.set(f.x, f.y, f.z);
+    flechas.push(f);
+    som.flecha();
+  }
+
+  function atualizarFlechas(dt) {
+    for (const f of [...flechas]) {
+      f.x += f.vx * dt;
+      f.z += f.vz * dt;
+      f.y += f.vy * dt;
+      f.resta -= dt;
+      f.mesh.position.set(f.x, f.y, f.z);
+      let acabou = f.resta <= 0 || (alturaEm(MAPA, f.x, f.z) ?? -1) > f.y; // paredão segura a flecha
+      if (!acabou && dist(f, pastor) < 0.38 && Math.abs(pastor.y + 0.4 - f.y) < 0.45) {
+        dano(f); // pular alto desvia
+        acabou = true;
+      }
+      // o rebanho serve de escudo, mas a ovelha atingida foge
+      const escudo = !acabou && fila.find((o) => dist(f, o) < 0.3 && Math.abs(o.y + 0.3 - f.y) < 0.5);
+      if (escudo) {
+        fila.splice(fila.indexOf(escudo), 1);
+        soltar(escudo, f.vx * 0.4, f.vz * 0.4);
+        beee(1.5);
+        acabou = true;
+      }
+      if (acabou) {
+        cena.remove(f.mesh);
+        flechas.splice(flechas.indexOf(f), 1);
+      }
+    }
+  }
+
+  /** Decide o que o inimigo faz: perseguir, golpear ou atirar. Retorna true se andou. */
+  function agir(s, dt, noChao) {
+    const dx = pastor.x - s.x, dz = pastor.z - s.z, d = Math.hypot(dx, dz) || 1;
+    const arqueiro = s.tipo === 'archer';
+    s.recarga -= dt;
+
+    if (s.golpe != null) {
+      const duracao = arqueiro ? CFG.duracaoTiro : CFG.duracaoEspada;
+      const antes = s.golpe / duracao;
+      s.golpe += dt;
+      const agora = s.golpe / duracao;
+      const marco = arqueiro ? 0.7 : 0.5; // quadro em que o golpe acerta
+      if (antes < marco && agora >= marco) {
+        if (arqueiro) atirar(s);
+        else {
+          som.espada();
+          if (d < 1.25 && Math.abs(pastor.y - s.y) < 0.8 && dx * s.sprite.lado > -0.4) dano(s);
+        }
+      }
+      if (agora >= 1) {
+        s.golpe = null;
+        s.recarga = arqueiro ? acaso(0.8, 1.6) : 0.35;
+      }
+      return false;
+    }
+
+    s.sprite.lado = Math.sign(dx) || 1;
+    const alcance = arqueiro ? CFG.alcanceArqueiro : 0.95;
+    const fugir = arqueiro && d < 3;
+    if (!fugir && d <= alcance && s.recarga <= 0 && Math.abs(pastor.y - s.y) < (arqueiro ? 1.5 : 0.8)) {
+      s.golpe = 0;
+      s.variante = Math.random() < 0.5 ? '' : '2';
+      return false;
+    }
+    if (!fugir && d <= (arqueiro ? 5.5 : 0.7)) return false; // já está em posição
+
+    const base = arqueiro ? CFG.velArqueiro : CFG.velSaqueador;
+    const v = base * terr().vel * (1 + Math.min(estado.tempoTerr / 400, 0.6)) * (fugir ? -1 : 1);
+    const ax = s.x, az = s.z;
+    mover(s, (dx / d) * v * dt, (dz / d) * v * dt);
+    if (Math.hypot(s.x - ax, s.z - az) < Math.abs(v) * dt * 0.3 && noChao) s.vy = CFG.pulo; // preso: pula
+    if (fugir) s.sprite.lado *= -1;
+    return true;
+  }
+
+  /** Evita que os inimigos fiquem empilhados no mesmo ponto. */
+  function separar(dt) {
+    for (let i = 0; i < saqueadores.length; i++)
+      for (let j = i + 1; j < saqueadores.length; j++) {
+        const a = saqueadores[i], b = saqueadores[j], d = dist(a, b);
+        if (d >= 0.7 || d === 0) continue;
+        const mx = ((b.x - a.x) / d) * dt, mz = ((b.z - a.z) / d) * dt;
+        mover(a, -mx, -mz);
+        mover(b, mx, mz);
+      }
+  }
+
   function atualizarSaqueadores(dt) {
+    separar(dt);
     for (const s of [...saqueadores]) {
       const noChao = gravidade(s, dt);
-      let andando = false;
       s.tonto -= dt;
       mover(s, s.vx * dt, s.vz * dt, true);
       s.vx *= Math.exp(-4 * dt);
       s.vz *= Math.exp(-4 * dt);
       const naAgua = alturaEm(MAPA, s.x, s.z) === null && s.y <= -0.9;
-      if (naAgua || (s.vida <= 0 && s.tonto < 0.8 && noChao)) {
+      if (naAgua || (s.vida <= 0 && s.tonto < 0.6 && noChao)) {
         efeito(naAgua ? 'splash' : 'dust', s.x, s.y, s.z, 1.4);
         if (naAgua) {
           som.agua();
@@ -271,74 +589,547 @@ export function criarJogo(cena, ui) {
         saqueadores.splice(saqueadores.indexOf(s), 1);
         continue;
       }
-      if (s.tonto <= 0) {
-        const dx = pastor.x - s.x, dz = pastor.z - s.z, d = Math.hypot(dx, dz) || 1;
-        const v = CFG.velSaqueador * (1 + Math.min(estado.tempo / 600, 0.5));
-        const ax = s.x, az = s.z;
-        mover(s, (dx / d) * v * dt, (dz / d) * v * dt);
-        if (Math.hypot(s.x - ax, s.z - az) < v * dt * 0.3 && noChao) s.vy = CFG.pulo; // preso: pula
-        s.sprite.lado = Math.sign(dx) || 1;
-        andando = true;
-        if (d < 0.6 && Math.abs(pastor.y - s.y) < 0.8) dano(s);
-      }
-      // saqueador tonto balança
+      const andando = s.tonto <= 0 && agir(s, dt, noChao);
+      // inimigo tonto balança
       s.sprite.plano.rotation.z = s.tonto > 0 ? Math.sin(estado.tempo * 25) * 0.15 : 0;
-      s.sprite.usar(andando ? 'raider_run' : 'raider_idle');
-      desenhar(s, dt, 9);
+      if (s.golpe != null) {
+        const arqueiro = s.tipo === 'archer';
+        s.sprite.usar(arqueiro ? spr('archer', 'shoot') : spr('raider', 'attack' + s.variante));
+        s.sprite.fixar(s.golpe / (arqueiro ? CFG.duracaoTiro : CFG.duracaoEspada));
+        desenhar(s, 0, 9);
+      } else {
+        s.sprite.usar(spr(s.tipo, andando ? 'run' : 'idle'));
+        desenhar(s, dt, 9);
+      }
     }
   }
 
+  /* ---------- curral e melhorias ---------- */
+
   function entregarNoCurral(dt) {
     estado.curralEspera -= dt;
-    if (!fila.length || estado.curralEspera > 0 || !dentro(CURRAL, pastor.x, pastor.z)) return;
+    if (!fila.length || estado.curralEspera > 0 || !dentro(curral, pastor.x, pastor.z)) return;
     estado.curralEspera = 0.18 / mods.curral;
-    const o = fila.shift();
+    const i = fila.findIndex((x) => !x.bomba); // a ovelha-bomba fica na fila para ser arremessada
+    if (i < 0) return;
+    const o = fila.splice(i, 1)[0];
     remover(o);
     ovelhas.splice(ovelhas.indexOf(o), 1);
-    estado.salvos++;
-    som.salvo();
     efeito('dust', o.x, o.y, o.z, 1);
-    novaOvelha();
+    {
+      estado.salvos++;
+      som.salvo();
+      novaOvelha();
+    }
     if (estado.salvos >= estado.meta) {
       estado.nivel++;
       estado.meta = proximaMeta(estado.meta, estado.nivel);
       som.nivel();
-      ui.oferecerMelhoria(aplicarMelhoria);
+      if (!ui.oferecerMelhoria(estado.niveis, aplicarMelhoria, bonusTeto())) estado.vidas = estado.vidaMax; // tudo no máximo: cura
     }
   }
 
   function aplicarMelhoria(id) {
-    if (id === 'bota') mods.velocidade *= 1.12;
+    const nivel = (estado.niveis[id] = (estado.niveis[id] ?? 0) + 1);
+    if (id === 'bota') mods.velocidade *= 1.1;
     if (id === 'quique') mods.quiques += 1;
-    if (id === 'cabeca') mods.forca *= 1.25;
-    if (id === 'mola') mods.pulo *= 1.12;
-    if (id === 'porteira') mods.curral *= 1.6;
-    if (id === 'coracao') estado.vidas++;
+    if (id === 'cabeca') mods.forca *= 1.2;
+    if (id === 'mola') mods.pulo *= 1.1;
+    if (id === 'curral') {
+      mods.curral *= 1.3;
+      curral = curralNo(nivel);
+      mundo.ajustarCurral(curral);
+    }
+    if (id === 'coracao') {
+      estado.vidaMax++;
+      estado.vidas++;
+    }
     ui.atualizar(estado, fila.length);
+  }
+
+  /* ---------- pontos de compra, construções e loja ---------- */
+
+  function criarMarcador(def) {
+    const moeda = new Billboard('coin', 0.7);
+    const rotulo = new Rotulo(def.nome);
+    const anel = new THREE.Mesh(
+      new THREE.RingGeometry(0.7, 0.88, 28).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.7, depthWrite: false }),
+    );
+    moeda.mesh.position.set(def.x, 0.45, def.z);
+    rotulo.mesh.position.set(def.x, 1.55, def.z);
+    anel.position.set(def.x, 0.04, def.z);
+    cena.add(moeda.mesh, rotulo.mesh, anel);
+    return { def, moeda, rotulo, anel, espera: 0, avisou: false };
+  }
+  function removerMarcador(p) {
+    cena.remove(p.moeda.mesh, p.rotulo.mesh, p.anel);
+    p.moeda.descartar();
+    p.rotulo.descartar();
+    p.anel.geometry.dispose();
+    p.anel.material.dispose();
+  }
+
+  /** Preço atual de uma placa (expansão sobe a cada compra; torre sobe a cada torre ativa). */
+  function custoDe(def) {
+    if (def.tipo === 'expansao') return custoExpansao(estado.expansoes, estado.territorio);
+    if (def.papel === 'torre') return CAMPANHA.custoTorre + 2 * torres.length;
+    return CAMPANHA.custoBomba;
+  }
+
+  /** Teto extra das melhorias: +1 por portal atravessado. */
+  const bonusTeto = () => estado.territorio * CAMPANHA.tetoPorTerritorio;
+
+  function comprarPonto(p, custo) {
+    estado.moedas -= custo;
+    removerMarcador(p);
+    marcadores.splice(marcadores.indexOf(p), 1);
+    som.compra();
+    const { def } = p;
+    efeito('dust', def.x, 0, def.z, 1.6);
+    if (def.tipo === 'expansao') {
+      estado.expansoes++;
+      estado.compras[def.regiao] = true;
+      mundo.abrir(def.regiao);
+      construir(def.regiao);
+      for (let i = 0; i < 3; i++) novaOvelha(pastor); // ovelhas novas para a terra nova
+      ui.avisar(`Terreno ${def.nome} liberado: ${NOME_TIPO[estado.layout[def.regiao]]}!`);
+      if (estado.expansoes === Object.keys(REGIOES_INFO).length) abrirPortal();
+    } else if (def.papel === 'torre') {
+      ativarTorre(def.regiao);
+      ui.avisar('Torre ativada! O arqueiro defende a região.');
+    } else if (def.papel === 'bomba') {
+      estado.bomba = true;
+      estado.bombaEm = 3; // a primeira chega logo
+      ui.avisar('Ovelhas-bomba liberadas! Jogue uma nos inimigos.');
+    }
+  }
+
+  function atualizarPontos(dt) {
+    for (const p of marcadores) {
+      const { def } = p;
+      const custo = custoDe(def);
+      if (custo === Infinity) {
+        p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false;
+        continue;
+      }
+      // expansão exige nível de coleta mínimo: ouro sozinho não basta
+      const nivelReq = def.tipo === 'expansao' ? nivelExigido(estado.expansoes, estado.territorio) : 0;
+      const trancado = estado.nivel < nivelReq;
+      const tem = estado.moedas >= custo && !trancado;
+      p.rotulo.definir(trancado ? `${def.nome} Nv ${nivelReq}` : `${def.nome} ${custo}`, trancado ? '#b9b9b9' : tem ? '#ffd23f' : '#ff7b6b');
+      p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = true;
+      p.moeda.mesh.position.y = 0.45 + Math.sin(estado.tempo * 3) * 0.08;
+      p.moeda.animar(0, 1);
+      if (dist(p.def, pastor) < 0.9 && pastor.y < 0.5) {
+        p.espera += dt;
+        if (p.espera >= 0.45) {
+          if (tem) {
+            comprarPonto(p, custo);
+            break;
+          }
+          if (!p.avisou) {
+            p.avisou = true;
+            ui.avisar(trancado ? `Precisa do nível ${nivelReq}: leve ovelhas ao curral!` : `Faltam ${custo - estado.moedas} moedas`);
+          }
+        }
+      } else {
+        p.espera = 0;
+        p.avisou = false;
+      }
+    }
+  }
+
+  /** Constrói o edifício sorteado para a região e, se preciso, a placa que o ativa. */
+  function construir(regiao) {
+    const info = REGIOES_INFO[regiao], tipo = estado.layout[regiao], spr = SPRITE_TIPO[tipo];
+    const b = new Billboard(spr.nome, spr.escala);
+    b.mesh.position.set(info.x, 0, info.z);
+    const s = sombra(0.6 * spr.escala);
+    s.position.set(info.x, 0.02, info.z);
+    cena.add(b.mesh, s);
+    const c = { regiao, tipo, x: info.x, z: info.z, b, s };
+    if (tipo === 'comerciante') {
+      c.mongeRot = new Rotulo('Comerciante', '#ffd23f');
+      c.mongeRot.mesh.position.set(info.x, 2.4, info.z);
+      cena.add(c.mongeRot.mesh);
+    }
+    if (tipo === 'mosteiro') {
+      c.monge = new Billboard('monk_idle', 0.6);
+      c.monge.mesh.position.set(info.x + 1.7, 0, info.z + 0.6);
+      c.mongeRot = new Rotulo('Monge: bênção', '#ffd23f');
+      c.mongeRot.mesh.position.set(info.x + 1.7, 1.6, info.z + 0.6);
+      cena.add(c.monge.mesh, c.mongeRot.mesh);
+    }
+    construcoes.push(c);
+    if (tipo === 'torre' || tipo === 'quartel') {
+      marcadores.push(criarMarcador({
+        tipo: 'ativar', papel: tipo === 'torre' ? 'torre' : 'bomba', regiao,
+        nome: tipo === 'torre' ? 'Torre' : 'Ovelha-bomba', x: info.x, z: info.z + 3.2,
+      }));
+    }
+  }
+
+  function ativarTorre(regiao) {
+    const base = construcoes.find((c) => c.regiao === regiao);
+    const arqueiro = new Billboard('aliado_idle', 0.55);
+    arqueiro.mesh.position.set(base.x, 2.35, base.z + 0.15);
+    cena.add(arqueiro.mesh);
+    torres.push({ x: base.x, z: base.z, recarga: 0.5, arqueiro, disparo: null });
+  }
+
+  function atualizarTorres(dt) {
+    for (const torre of torres) {
+      torre.recarga -= dt;
+      let alvo, menor = CAMPANHA.torre.alcance;
+      for (const s of chefe ? [...saqueadores, chefe] : saqueadores) {
+        if (s.vida <= 0 || s.tonto > 0.5) continue;
+        const d = dist(s, torre);
+        if (d < menor) { menor = d; alvo = s; }
+      }
+      if (alvo) torre.arqueiro.lado = Math.sign(alvo.x - torre.x) || 1;
+      if (alvo && torre.recarga <= 0) {
+        torre.recarga = CAMPANHA.torre.recarga;
+        torre.disparo = 0;
+        const mesh = new THREE.Mesh(geoFlecha, material('arrow'));
+        mesh.position.set(torre.x, 2.3, torre.z);
+        cena.add(mesh);
+        tiros.push({ mesh, alvo, resta: 0.3, ox: torre.x, oy: 2.3, oz: torre.z });
+        som.flecha();
+      }
+      if (torre.disparo != null) {
+        torre.disparo += dt;
+        torre.arqueiro.usar('aliado_shoot');
+        torre.arqueiro.fixar(Math.min(torre.disparo / 0.5, 0.99));
+        if (torre.disparo >= 0.5) torre.disparo = null;
+      } else torre.arqueiro.usar('aliado_idle');
+      torre.arqueiro.animar(dt, 6);
+    }
+  }
+
+  function atualizarTiros(dt) {
+    for (const t of [...tiros]) {
+      t.resta -= dt;
+      const k = 1 - Math.max(t.resta, 0) / 0.3;
+      const ax = t.alvo.x, ay = t.alvo.y + 0.4, az = t.alvo.z;
+      t.mesh.position.set(t.ox + (ax - t.ox) * k, t.oy + (ay - t.oy) * k, t.oz + (az - t.oz) * k);
+      t.mesh.rotation.y = Math.atan2(-(az - t.oz), ax - t.ox);
+      if (t.resta > 0) continue;
+      cena.remove(t.mesh);
+      tiros.splice(tiros.indexOf(t), 1);
+      if (t.alvo === chefe) {
+        if (chefe.fase !== 'morto') ferirChefe(0.5); // flecha de torre arranha o chefe
+      } else if (saqueadores.includes(t.alvo) && t.alvo.vida > 0) {
+        const d = Math.hypot(ax - t.ox, az - t.oz) || 1;
+        golpear(t.alvo, (ax - t.ox) / d, (az - t.oz) / d, 0.8);
+        som.bonk();
+      }
+    }
+  }
+
+  /** O monge aparece nos territórios 1 e 2 e dá UMA bênção grátis por território (dash ou pulo duplo). */
+  const habilidadesLivres = () => [!estado.dash && 'dash', !estado.pulo2 && 'pulo2'].filter(Boolean);
+  const bencaoDisponivel = () => estado.territorio <= 1 && !estado.bencao && habilidadesLivres().length > 0;
+
+  /** Mosteiro: SÓ bênção (grátis, uma por território): dash ou pulo duplo. */
+  function itensMonge() {
+    const itens = [];
+    if (bencaoDisponivel()) {
+      if (!estado.dash) itens.push({ id: 'dash', nome: 'Bênção: Dash', desc: 'Shift / L: corrida curta que desvia de golpes. Só uma bênção por território!', custo: 0, icone: 'i_arrow' });
+      if (!estado.pulo2) itens.push({ id: 'pulo2', nome: 'Bênção: Pulo duplo', desc: 'Pule de novo no ar. Só uma bênção por território!', custo: 0, icone: 'i_up' });
+    }
+    return itens;
+  }
+  function receberBencao(id) {
+    estado.bencao = true; // a outra volta no monge do próximo território
+    if (id === 'dash') {
+      estado.dash = true;
+      ui.dashLiberado(true);
+    } else estado.pulo2 = true;
+    som.nivel();
+    ui.banner('Bênção recebida!', '#ffd23f');
+    ui.fecharLoja();
+    return true;
+  }
+
+  /** Comerciante: cura e UM nível de cada melhoria por território; o resto vem do curral. */
+  function itensLoja() {
+    const itens = [];
+    if (estado.vidas < estado.vidaMax) {
+      itens.push({ id: 'cura', nome: 'Ensopado quente', desc: 'Recupera 1 coração', custo: CAMPANHA.custoCura, icone: 'i_meat' });
+    }
+    for (const m of MELHORIAS) {
+      const nivel = estado.niveis[m.id] ?? 0, teto = tetoMelhoria(m, bonusTeto());
+      if (nivel < teto && !estado.lojaComprou[m.id]) itens.push({ id: m.id, nome: m.nome, desc: m.desc + ' (1 nível por território)', custo: CAMPANHA.custoMelhoria, icone: m.icone, nivel: nivel + 1, max: teto });
+    }
+    return itens;
+  }
+  function comprarLoja(id) {
+    const item = itensLoja().find((i) => i.id === id);
+    if (!item || estado.moedas < item.custo) return false;
+    estado.moedas -= item.custo;
+    if (id === 'cura') estado.vidas = Math.min(estado.vidaMax, estado.vidas + 1);
+    else {
+      estado.lojaComprou[id] = true;
+      aplicarMelhoria(id);
+    }
+    som.compra();
+    ui.atualizar(estado, fila.length);
+    return true;
+  }
+  function fecharLoja() {
+    estado.loja = false;
+    estado.lojaTrava = true; // só reabre depois de sair de perto
+  }
+  function atualizarLoja() {
+    const mosteiro = construcoes.find((c) => c.tipo === 'mosteiro');
+    if (mosteiro) {
+      const tem = bencaoDisponivel();
+      mosteiro.monge.mesh.visible = mosteiro.mongeRot.mesh.visible = tem; // o monge só está lá enquanto há bênção
+      mosteiro.monge.animar(1 / 30, 6);
+    }
+    // o edifício de loja mais próximo (mosteiro com bênção disponível ou comerciante)
+    const alvo = construcoes.find((c) => dist(c, pastor) < 1.7 && ((c.tipo === 'mosteiro' && bencaoDisponivel()) || c.tipo === 'comerciante'));
+    if (!construcoes.some((c) => (c.tipo === 'mosteiro' || c.tipo === 'comerciante') && dist(c, pastor) < 2.6)) estado.lojaTrava = false;
+    if (alvo && !estado.loja && !estado.lojaTrava && pastor.y < 0.5) {
+      estado.loja = true;
+      if (alvo.tipo === 'mosteiro') ui.abrirLoja({ titulo: 'Monge', itens: itensMonge, comprar: receberBencao, fechar: fecharLoja });
+      else ui.abrirLoja({ titulo: 'Comerciante', itens: itensLoja, comprar: comprarLoja, fechar: fecharLoja, moedas: () => estado.moedas });
+    }
+  }
+
+  /* ---------- ovelha-bomba (quartel) ---------- */
+
+  /** Quando liberada, uma ovelha explosiva nasce a cada `aCada` segundos (uma por vez no mapa). */
+  function atualizarBomba(dt) {
+    if (!estado.bomba) return;
+    estado.bombaEm -= dt;
+    if (estado.bombaEm <= 0 && !ovelhas.some((o) => o.bomba)) {
+      estado.bombaEm = CAMPANHA.bomba.aCada;
+      const o = novaOvelha(pastor, 0xff5a3a);
+      o.bomba = true;
+      ui.avisar('Uma ovelha-bomba apareceu! (vermelha)');
+    }
+  }
+
+  /** Explosão em área: fere todos os inimigos e o chefe por perto. */
+  function explodir(o) {
+    const { raio, dano: forca } = CAMPANHA.bomba;
+    efeito('explosao', o.x, o.y, o.z, 2.2);
+    som.explosao();
+    for (const s of [...saqueadores]) {
+      const d = dist(s, o);
+      if (d < raio && s.vida > 0) golpear(s, (s.x - o.x) / (d || 1), (s.z - o.z) / (d || 1), 1.3, forca);
+    }
+    if (chefe && dist(chefe, o) < raio + 1) ferirChefe(forca);
+    estado.bonks++;
+    remover(o);
+    ovelhas.splice(ovelhas.indexOf(o), 1);
+  }
+
+  /* ---------- portal e chefe ---------- */
+
+  function abrirPortal() {
+    const grupo = new THREE.Group();
+    grupo.position.set(PORTAL.x, 0.05, PORTAL.z);
+    const mat = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
+    const anel1 = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.05, 32).rotateX(-Math.PI / 2), mat(0xb15cff, 0.9));
+    const anel2 = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.55, 6).rotateX(-Math.PI / 2), mat(0x6ee7ff, 0.9));
+    const feixe = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 3, 24, 1, true), mat(0xb15cff, 0.22));
+    feixe.position.y = 1.5;
+    grupo.add(anel1, anel2, feixe);
+    const rotulo = new Rotulo('Portal', '#e9c8ff');
+    rotulo.mesh.position.set(PORTAL.x, 2.3, PORTAL.z);
+    cena.add(grupo, rotulo.mesh);
+    portal = { grupo, anel1, anel2, feixe, rotulo, estado: 'pronto' };
+    ui.banner('O portal abriu!', '#b15cff');
+    som.chefe();
+  }
+  function removerPortal() {
+    cena.remove(portal.grupo, portal.rotulo.mesh);
+    for (const m of [portal.anel1, portal.anel2, portal.feixe]) { m.geometry.dispose(); m.material.dispose(); }
+    portal.rotulo.descartar();
+    portal = null;
+  }
+  function pintarPortal(cor, texto) {
+    for (const m of [portal.anel1, portal.feixe]) m.material.color.set(cor);
+    portal.rotulo.definir(texto, '#fff6df');
+  }
+
+  function atualizarPortal(dt) {
+    if (!portal) return;
+    portal.anel1.rotation.y += dt * 1.5;
+    portal.anel2.rotation.y -= dt * 2.5;
+    portal.feixe.scale.set(1 + Math.sin(estado.tempo * 4) * 0.06, 1, 1 + Math.sin(estado.tempo * 4) * 0.06);
+    const perto = dist(PORTAL, pastor) < 1.2 && pastor.y < 0.7;
+    if (portal.estado === 'pronto') {
+      pintarPortal(0xb15cff, 'Entre: o chefe vem!');
+      if (perto) invocarChefe();
+    } else if (portal.estado === 'selado') {
+      pintarPortal(0x555566, 'Selado');
+    } else if (portal.estado === 'aberto') {
+      pintarPortal(0x6ee7ff, estado.territorio >= CAMPANHA.territorios.length - 1 ? 'Entrar: fim!' : 'Entrar');
+      if (perto) {
+        if (estado.territorio >= CAMPANHA.territorios.length - 1) {
+          estado.vitoria = true;
+          som.vitoria();
+        } else proximoTerritorio();
+      }
+    }
+  }
+
+  function invocarChefe() {
+    portal.estado = 'selado';
+    const p = pontoEmTerra(pastor, 8);
+    const c = ator(`lanceiro_idle_${terr().id}`, p.x, p.z, 0.8, 0.8);
+    Object.assign(c, { vida: terr().chefeVida, max: terr().chefeVida, fase: 'andar', tFase: 0, flash: 0, dx: 1, dz: 0, bateu: false, rotulo: new Rotulo('Lanceiro') });
+    cena.add(c.rotulo.mesh);
+    chefe = c;
+    efeito('explosao', c.x, c.y, c.z, 1.6);
+    som.chefe();
+    ui.banner(`Chefe ${terr().nome}!`, terr().cor);
+    ui.chefe({ nome: `Lanceiro ${terr().nome}`, vida: c.vida, max: c.max, retrato: `./ui/chefe_${terr().id}.png` });
+  }
+
+  function mudarFase(fase) {
+    chefe.fase = fase;
+    chefe.tFase = 0;
+    chefe.bateu = false;
+    const txt = { andar: ['Lanceiro', '#fff6df'], mira: ['Cuidado!', '#ff7b6b'], investida: ['!!!', '#ff7b6b'], cansado: ['Cansado', '#8dff9a'] }[fase];
+    if (txt) chefe.rotulo.definir(...txt);
+  }
+
+  /** Ovelha arremessada acertou o chefe: ele sempre leva dano (a bomba é tratada em explodir). */
+  function acertarChefe(o) {
+    o.ultimo = chefe;
+    if (o.bomba) return explodir(o);
+    estado.bonks++;
+    som.bonk();
+    efeito('dust', chefe.x, chefe.y + 0.5, chefe.z, 1.8);
+    ferirChefe(1);
+    soltar(o, -o.vx * 0.2, -o.vz * 0.2);
+  }
+
+  function ferirChefe(n) {
+    if (!chefe || chefe.fase === 'morto') return;
+    chefe.vida -= n;
+    chefe.flash = 0.25;
+    const info = { nome: `Lanceiro ${terr().nome}`, vida: Math.max(chefe.vida, 0), max: chefe.max, retrato: `./ui/chefe_${terr().id}.png` };
+    ui.chefe(info);
+    if (chefe.vida > 0) return;
+    chefe.fase = 'morto';
+    efeito('explosao', chefe.x, chefe.y, chefe.z, 2.6);
+    som.vitoria();
+    soltarMoedas(chefe.x, chefe.z, chefe.y + 0.5, CAMPANHA.moedas.chefe);
+    remover(chefe);
+    cena.remove(chefe.rotulo.mesh);
+    chefe.rotulo.descartar();
+    chefe = null;
+    ui.chefe(null);
+    portal.estado = 'aberto';
+    ui.banner('Chefe derrotado!', '#8dff9a');
+  }
+
+  /** Lanceiro: anda até perto, mira (aviso), investe em linha reta e descansa. Sempre vulnerável. */
+  function atualizarChefe(dt) {
+    const c = chefe;
+    if (!c) return;
+    const L = CAMPANHA.lanceiro;
+    const noChao = gravidade(c, dt);
+    c.tFase += dt;
+    c.flash = Math.max(0, c.flash - dt);
+    const dx = pastor.x - c.x, dz = pastor.z - c.z, d = Math.hypot(dx, dz) || 1;
+    c.rotulo.mesh.position.set(c.x, c.y + 2.6, c.z);
+    c.sprite.plano.rotation.z = c.flash > 0 ? Math.sin(estado.tempo * 60) * 0.12 : 0;
+    if (c.fase === 'andar') {
+      c.sprite.lado = Math.sign(dx) || 1;
+      c.sprite.usar(`lanceiro_run_${terr().id}`);
+      const v = L.velAndar * terr().vel;
+      const ax = c.x, az = c.z;
+      if (d > 4) mover(c, (dx / d) * v * dt, (dz / d) * v * dt);
+      if (Math.hypot(c.x - ax, c.z - az) < v * dt * 0.3 && d > 4 && noChao) c.vy = CFG.pulo; // preso: pula
+      if (c.tFase > 1.4 && d < 7) mudarFase('mira');
+      desenhar(c, dt, 8);
+    } else if (c.fase === 'mira') {
+      c.sprite.lado = Math.sign(dx) || 1;
+      c.sprite.usar(`lanceiro_idle_${terr().id}`);
+      c.dx = dx / d; // a direção trava no fim da mira: quem se mexer a tempo escapa
+      c.dz = dz / d;
+      if (c.tFase >= L.mira) mudarFase('investida');
+      desenhar(c, dt, 10);
+    } else if (c.fase === 'investida') {
+      c.sprite.usar(`lanceiro_attack_${terr().id}`);
+      c.sprite.lado = Math.sign(c.dx) || 1;
+      c.sprite.fixar(Math.min(c.tFase / L.investida, 0.99));
+      mover(c, c.dx * L.velInvestida * dt, c.dz * L.velInvestida * dt);
+      if (!c.bateu && d < 1.1 && Math.abs(pastor.y - c.y) < 0.9) {
+        c.bateu = true;
+        dano(c); // pular ou usar o dash desvia da estocada
+      }
+      if (c.tFase >= L.investida) mudarFase('cansado');
+      desenhar(c, 0, 8);
+    } else if (c.fase === 'cansado') {
+      c.sprite.usar(`lanceiro_idle_${terr().id}`);
+      if (c.tFase >= terr().cansaco) mudarFase('andar');
+      desenhar(c, dt, 5);
+    }
+  }
+
+  /* ---------- menu ---------- */
+
+  /** Cena de fundo do menu: ovelhas pastam, sem inimigos nem recrutamento. */
+  function passeio(dt) {
+    for (const p of marcadores) p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false; // sem placas no menu
+    for (const o of ovelhas) {
+      const andando = ovelhaSolta(o, dt, false);
+      o.sprite.usar(andando ? 'sheep_move' : 'sheep_idle');
+      desenhar(o, dt, 8);
+    }
+    desenhar(pastor, dt, 10);
   }
 
   return {
     reiniciar,
+    passeio,
+    get curral() { return curral; },
     get pastor() { return pastor; },
     get estado() { return estado; },
     get contagem() { return { fila: fila.length, ovelhas: ovelhas.length, saqueadores: saqueadores.length }; },
     get saqueadores() { return saqueadores; },
     get ovelhas() { return ovelhas; },
-    /** Um passo de simulação. Retorna true quando a partida acabou. */
+    get flechas() { return flechas; },
+    get moedas() { return moedas; },
+    get marcadores() { return marcadores; },
+    get portal() { return portal; },
+    get chefe() { return chefe; },
+    get torres() { return torres; },
+    /** Um passo de simulação. Retorna true quando a partida acabou (derrota ou vitória). */
     passo(dt, inp) {
       estado.tempo += dt;
+      estado.tempoTerr += dt;
       estado.invencivel -= dt;
       estado.onda -= dt;
       if (estado.onda <= 0) {
-        estado.onda = Math.max(2.2, 7 - estado.tempo / 45);
-        const teto = Math.min(CFG.maxSaqueadores, 2 + Math.floor(estado.tempo / 25));
-        if (saqueadores.length < teto) novoSaqueador();
+        const onda = ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, terr());
+        estado.onda = onda.intervalo;
+        const teto = chefe ? Math.min(onda.teto, 4) : onda.teto; // durante o chefe, menos capangas
+        for (let i = 0; i < onda.porOnda && saqueadores.length < teto; i++) novoSaqueador();
       }
       atualizarPastor(dt, inp);
       atualizarOvelhas(dt);
       atualizarSaqueadores(dt);
+      atualizarChefe(dt);
+      atualizarFlechas(dt);
+      atualizarTiros(dt);
+      atualizarTorres(dt);
+      atualizarMoedas(dt);
+      atualizarPontos(dt);
+      atualizarLoja();
+      atualizarBomba(dt);
+      atualizarPortal(dt);
       entregarNoCurral(dt);
-      desenhar(pastor, dt, 10);
+      if (pastor.golpe != null) pastor.sprite.fixar(pastor.golpe / 0.3);
+      desenhar(pastor, pastor.golpe != null ? 0 : dt, 10);
       for (const e of [...efeitos]) {
         e.resta -= dt;
         e.b.animar(dt, 14);
@@ -349,7 +1140,7 @@ export function criarJogo(cena, ui) {
         }
       }
       ui.atualizar(estado, fila.length);
-      return estado.vidas <= 0;
+      return estado.vidas <= 0 || estado.vitoria;
     },
   };
 }

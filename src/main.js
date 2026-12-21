@@ -4,7 +4,10 @@ import { criarMundo } from './world.js';
 import { criarJogo } from './game.js';
 import { criarUI } from './ui.js';
 import { iniciarEntrada, lerEntrada } from './input.js';
-import { ligarAudio } from './audio.js';
+import { ligarAudio, volume, balidoDaCapa } from './audio.js';
+import { carregar, salvar } from './storage.js';
+import { pontuar, inserirNoRank } from './logic.js';
+import { criarSobre } from './about.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#game');
@@ -12,7 +15,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 const cena = new THREE.Scene();
 cena.background = new THREE.Color(0x47abaf); // cor da água
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-const foco = new THREE.Vector3(12, 0, 9);
+const foco = new THREE.Vector3(20, 0, 17);
 let afastamento = 1;
 
 function redimensionar() {
@@ -32,54 +35,183 @@ function enquadrar(dt, alvo) {
 }
 
 const ui = criarUI();
-let jogo, rodando = false;
+const dados = carregar();
+let jogo, rodando = false, voltarPara = 'menu', relogio = 0;
+let pendente = null, destaque; // resultado aguardando o nome para entrar no ranking
+const sobre = criarSobre($('#sobreCanvas'));
+const finalCena = criarSobre($('#finalCanvas'), { final: true });
 const alvo = new THREE.Vector3();
 
 /** Avança a simulação e desenha. Separado do laço de animação para depuração. */
 function quadro(dt, entrada = lerEntrada()) {
-  if (rodando && !ui.pausado && jogo.passo(dt, entrada)) {
-    rodando = false;
-    ui.fim(jogo.estado);
-    $('#btnReview').hidden = !window.VibeJam;
-  }
+  relogio += dt;
+  if (rodando) {
+    if (!ui.pausado && jogo.passo(dt, entrada)) terminar();
+  } else if (ui.tela !== 'over') jogo.passeio(dt); // ovelhas pastando atrás do menu
   const p = jogo.pastor;
-  enquadrar(dt, alvo.set(p.x, p.y * 0.5, p.z));
+  if (rodando || ui.tela === 'over') alvo.set(p.x, p.y * 0.5, p.z);
+  else alvo.set(19.5 + Math.sin(relogio * 0.15) * 4, 0, 17 + Math.cos(relogio * 0.11) * 2);
+  enquadrar(dt, alvo);
   renderer.render(cena, camera);
+}
+
+/** Pontuação e nome do ranking (derrota ou depois da cena final). */
+function mostrarPontuacao() {
+  const e = jogo.estado;
+  e.vitoria = false;
+  terminar(true);
+}
+
+function emPartida(sim) {
+  rodando = sim;
+  $('#hud').hidden = !sim;
+  $('#btnPause').hidden = !sim;
+  $('#touch').hidden = !sim || !$('#touch').dataset.ativo;
 }
 
 function comecar() {
   ligarAudio();
-  for (const id of ['#start', '#over', '#upgrade']) $(id).hidden = true;
-  $('#hud').hidden = false;
-  $('#touch').hidden = !$('#touch').dataset.ativo;
-  document.activeElement?.blur(); // senão o Espaço "clica" no botão de novo
+  ui.mostrar(null);
   lerEntrada();
   ui.pausado = false;
   jogo.reiniciar();
+  emPartida(true);
   ui.avisar('Junte o rebanho!');
-  rodando = true;
+}
+
+/** Fim de jogo: vitória mostra a cena final antes da pontuação. */
+function terminar(venceu = false) {
+  const e = jogo.estado;
+  if (e.vitoria && ui.tela !== 'over') {
+    emPartida(false);
+    ui.mostrar('final');
+    return;
+  }
+  const pontos = pontuar(e);
+  const registro = { pontos, salvos: e.salvos, tempo: e.tempo };
+  const { posicao } = inserirNoRank(dados.rank, { ...registro, nome: '' });
+  pendente = posicao >= 0 ? registro : null; // só pede nome quem entra no top 10
+  $('#nomeBox').hidden = !pendente;
+  $('#nomeRank').value = dados.nome || window.VibeJam?.getPlayer?.()?.name || '';
+  emPartida(false);
+  ui.fim(e, pontos, posicao, venceu);
+  $('#btnReview').hidden = !window.VibeJam;
+}
+
+/** Grava o resultado pendente com o nome digitado (vazio vira "Pastor"). */
+function salvarPontos() {
+  if (!pendente) return;
+  const nome = $('#nomeRank').value.trim().slice(0, 14) || 'Pastor';
+  const r = inserirNoRank(dados.rank, { ...pendente, nome });
+  Object.assign(dados, { nome, rank: r.lista });
+  salvar(dados);
+  pendente = null;
+  destaque = r.posicao;
+  $('#nomeBox').hidden = true;
+  $('#nomeOk').hidden = false;
+}
+
+function pausar() {
+  if (!rodando || ui.pausado) return;
+  ui.pausado = true;
+  ui.mostrar('pause');
+}
+function continuar() {
+  ui.pausado = false;
+  ui.mostrar(null);
+  lerEntrada(); // descarta teclas apertadas durante a pausa
+}
+function irAoMenu() {
+  emPartida(false);
+  ui.pausado = false;
+  jogo.reiniciar();
+  ui.mostrar('menu');
+}
+function abrir(tela) {
+  voltarPara = ui.tela;
+  ui.mostrar(tela);
+}
+
+function ligarMenus() {
+  const entrar = () => {
+    if (ui.tela !== 'capa' || !$('#capaToque').dataset.pronto) return;
+    ligarAudio(); // o clique da capa libera o áudio (regra dos navegadores)
+    balidoDaCapa();
+    ui.mostrar('menu');
+  };
+  $('#capa').onclick = entrar;
+  addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') entrar(); });
+  $('#btnStart').onclick = () => ui.mostrar('tutorial'); // 3 cartões, depois OK começa
+  $('#btnOk').onclick = comecar;
+  $('#btnAgain').onclick = () => { salvarPontos(); comecar(); };
+  $('#btnMenu').onclick = () => { salvarPontos(); irAoMenu(); };
+  $('#btnSalvarNome').onclick = salvarPontos;
+  $('#nomeRank').onkeydown = (e) => { if (e.key === 'Enter') salvarPontos(); };
+  $('#btnOverRank').onclick = () => { salvarPontos(); ui.preencherRank(dados.rank, destaque); abrir('rank'); };
+  $('#btnFinalOk').onclick = mostrarPontuacao;
+  $('#btnLojaSair').onclick = () => ui.fecharLoja();
+  $('#btnAbout').onclick = () => abrir('about');
+  ui.aoMudar = (tela) => {
+    if (tela === 'about') sobre.iniciar();
+    else sobre.parar();
+    if (tela === 'final') finalCena.iniciar();
+    else finalCena.parar();
+  };
+  $('#btnQuit').onclick = irAoMenu;
+  $('#btnResume').onclick = continuar;
+  $('#btnPause').onclick = pausar;
+  $('#btnRank').onclick = () => { ui.preencherRank(dados.rank); abrir('rank'); };
+  $('#btnOptions').onclick = () => abrir('options');
+  $('#btnPauseOptions').onclick = () => abrir('options');
+  for (const b of document.querySelectorAll('.voltar')) b.onclick = () => ui.mostrar(voltarPara);
+  $('#btnReview').onclick = () => window.VibeJam?.openReview();
+
+  const aplicarVolume = () => volume(dados.musica / 100, dados.efeitos / 100);
+  for (const [id, chave] of [['#optMusica', 'musica'], ['#optEfeitos', 'efeitos']]) {
+    const campo = $(id);
+    campo.value = dados[chave];
+    campo.oninput = () => {
+      dados[chave] = Number(campo.value);
+      aplicarVolume();
+      salvar(dados);
+    };
+  }
+  aplicarVolume();
+
+  addEventListener('keydown', (e) => {
+    if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP') || e.target.type === 'text') return;
+    if (ui.tela === 'loja') ui.fecharLoja();
+    else if (ui.tela === 'pause') continuar();
+    else if (['options', 'rank', 'about', 'tutorial'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' ? 'menu' : voltarPara);
+    else if (!['upgrade', 'over', 'menu', 'final'].includes(ui.tela)) pausar();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 }
 
 async function iniciar() {
   const [tiles] = await Promise.all([
     carregarFolha('tiles', 64),
-    ...['pawn_idle', 'pawn_run', 'raider_idle', 'raider_run', 'sheep_idle', 'sheep_move', 'bush', 'dust', 'splash']
+    ...['pawn_idle', 'pawn_run', 'pawn_hit', 'sheep_idle', 'sheep_move', 'bush', 'dust', 'splash', 'explosao',
+      'monk_idle', 'aliado_idle', 'aliado_shoot',
+      ...['y', 'r', 'k'].flatMap((c) => ['lanceiro_idle', 'lanceiro_run', 'lanceiro_attack'].map((n) => `${n}_${c}`)),
+      ...['y', 'r', 'k'].flatMap((c) => ['raider_idle', 'raider_run', 'raider_attack', 'raider_attack2', 'archer_idle', 'archer_run', 'archer_shoot'].map((n) => `${n}_${c}`))]
       .map((n) => carregarFolha(n)),
+    carregarFolha('coin', 64),
+    carregarFolha('tower', 128),
+    carregarFolha('barracks', 192),
+    carregarFolha('monastery', 192),
+    carregarFolha('arrow', 64),
     carregarFolha('tree', 192),
     carregarFolha('rock', 64),
     carregarFolha('house', 128),
   ]);
-  criarMundo(cena, tiles);
-  jogo = criarJogo(cena, ui);
+  const mundo = criarMundo(cena, tiles);
+  jogo = criarJogo(cena, ui, mundo);
   jogo.reiniciar();
   iniciarEntrada(canvas);
-  foco.set(jogo.pastor.x, 0, jogo.pastor.z);
-
-  $('#btnStart').textContent = 'Jogar';
-  $('#btnStart').disabled = false;
-  $('#btnStart').onclick = comecar;
-  $('#btnAgain').onclick = comecar;
-  $('#btnReview').onclick = () => window.VibeJam?.openReview();
+  ligarMenus();
+  $('#capaToque').textContent = 'Toque ou clique para começar';
+  $('#capaToque').dataset.pronto = '1';
 
   let antes = performance.now();
   renderer.setAnimationLoop((agora) => {
