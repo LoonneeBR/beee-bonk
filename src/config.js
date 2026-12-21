@@ -56,11 +56,13 @@ export const CAMPANHA = {
   dash: { velocidade: 15, duracao: 0.16, recarga: 1.4 },
   // chefe lanceiro: mira (aviso), investida em linha reta e descanso
   lanceiro: { mira: 0.8, investida: 0.45, velInvestida: 13, velAndar: 1.6 },
+  // modo difícil: mais inimigos, chegando mais rápido
+  dificil: { teto: 3, intervalo: 0.75, porOnda: 1, arqueiros: 1 },
   torre: { alcance: 6.5, recarga: 2.2 }, // mesmo ritmo dos arqueiros inimigos (~2,2 s por flecha)
   // vel: multiplica a velocidade dos inimigos; teto: inimigos extras; grandao: chance extra de inimigo forte
   territorios: [
-    { id: 'y', nome: 'Amarelo', cor: '#f2c230', vel: 1.0, teto: 0, grandao: 0, arqueiros: 0, chefeVida: 10, cansaco: 2.2 },
-    { id: 'r', nome: 'Vermelho', cor: '#e0453a', vel: 1.1, teto: 3, grandao: 0.08, arqueiros: 1, chefeVida: 14, cansaco: 1.8 },
-    { id: 'k', nome: 'Preto', cor: '#3a3a46', vel: 1.2, teto: 6, grandao: 0.16, arqueiros: 2, chefeVida: 18, cansaco: 1.5 },
+    { id: 'y', nome: 'Amarelo', cor: '#f2c230', vel: 1.0, teto: 0, grandao: 0, arqueiros: 0, chefeVida: 14, cansaco: 2.2 },
+    { id: 'r', nome: 'Vermelho', cor: '#e0453a', vel: 1.1, teto: 3, grandao: 0.08, arqueiros: 1, chefeVida: 20, cansaco: 1.8 },
+    { id: 'k', nome: 'Preto', cor: '#3a3a46', vel: 1.2, teto: 6, grandao: 0.16, arqueiros: 2, chefeVida: 26, cansaco: 1.5 },
   ],
 };

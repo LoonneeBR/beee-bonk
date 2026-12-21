@@ -184,10 +184,25 @@ function ligarMenus() {
     campo.oninput = () => {
       dados[chave] = Number(campo.value);
       aplicarVolume();
+
       salvar(dados);
     };
   }
   aplicarVolume();
+
+  /* OPÇÕES EM SEGMENTOS: dificuldade e tamanho da interface (salvos no navegador) */
+  const ESCALA_UI = { pequeno: 0.8, medio: 1, grande: 1.25 };
+  const aplicarPreferencias = () => {
+    document.documentElement.style.setProperty('--ui', ESCALA_UI[dados.interface] ?? 1);
+    jogo.dificuldade = dados.dificuldade;
+  };
+  for (const [id, chave] of [['#segDificuldade', 'dificuldade'], ['#segInterface', 'interface']]) {
+    const botoes = [...document.querySelectorAll(`${id} button`)];
+    const marcar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === dados[chave])));
+    botoes.forEach((b) => { b.onclick = () => { dados[chave] = b.dataset.v; marcar(); aplicarPreferencias(); salvar(dados); }; });
+    marcar();
+  }
+  aplicarPreferencias();
 
   addEventListener('keydown', (e) => {
     if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP') || e.target.type === 'text') return;

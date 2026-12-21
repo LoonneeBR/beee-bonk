@@ -144,3 +144,11 @@ test('cada território é um pouco mais difícil que o anterior', () => {
   assert.ok(o(a).chanceGrandao < o(c).chanceGrandao);
   assert.ok(a.chefeVida < c.chefeVida);
 });
+
+test('modo difícil: mais inimigos, mais seguidos', () => {
+  const normal = ondaEm(100, 8, {}), dificil = ondaEm(100, 8, { dificil: true });
+  assert.ok(dificil.teto > normal.teto);
+  assert.ok(dificil.porOnda > normal.porOnda);
+  assert.ok(dificil.intervalo < normal.intervalo);
+  assert.ok(dificil.maxArqueiros >= normal.maxArqueiros);
+});

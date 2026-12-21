@@ -128,7 +128,9 @@ export class Rotulo {
     this.cor = cor;
     const g = this.canvas.getContext('2d');
     g.clearRect(0, 0, 256, 64);
-    g.font = 'bold 40px "Trebuchet MS", sans-serif';
+    let tam = 40; // encolhe a letra até o texto caber (ex.: "Monge: bênção" era cortado)
+    g.font = `bold ${tam}px "Trebuchet MS", sans-serif`;
+    while (tam > 14 && g.measureText(texto).width > 232) { tam -= 2; g.font = `bold ${tam}px "Trebuchet MS", sans-serif`; }
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.lineWidth = 8;

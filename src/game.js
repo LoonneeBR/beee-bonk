@@ -34,6 +34,8 @@ const PORTAL = { x: 27.5, z: 18.5 };
 export function criarJogo(cena, ui, mundo) {
   let ovelhas = [], fila = [], saqueadores = [], efeitos = [], flechas = [], moedas = [], tiros = [];
   let pastor, trilha, mods, estado, curral = curralNo(0);
+  let dificuldade = 'normal'; // 'normal' | 'dificil' (opção do jogador)
+  const ondaAtual = () => ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, { ...terr(), dificil: dificuldade === 'dificil' });
   let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null;
 
   const terr = () => CAMPANHA.territorios[estado.territorio];
@@ -167,7 +169,7 @@ export function criarJogo(cena, ui, mundo) {
   /* ---------- inimigos ---------- */
 
   function novoSaqueador() {
-    const onda = ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, terr());
+    const onda = ondaAtual();
     const arqueiros = saqueadores.filter((i) => i.tipo === 'archer').length;
     // garante o primeiro arqueiro e depois mistura com os guerreiros
     const tipo = arqueiros < onda.maxArqueiros && (arqueiros === 0 || Math.random() < 0.35) ? 'archer' : 'raider';
@@ -188,6 +190,7 @@ export function criarJogo(cena, ui, mundo) {
 
   /** Remove tudo que é dinâmico (menos o pastor): ovelhas, inimigos, moedas, construções, chefe. */
   function limparMundo() {
+    setaPortal.visible = setaChefe.visible = false;
     [...ovelhas, ...saqueadores].forEach(remover);
     efeitos.forEach((e) => { cena.remove(e.b.mesh); e.b.descartar(); });
     flechas.forEach((f) => cena.remove(f.mesh));
@@ -620,6 +623,7 @@ export function criarJogo(cena, ui, mundo) {
       estado.salvos++;
       som.salvo();
       novaOvelha();
+      if (MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, bonusTeto()))) ui.avisar('Curral cheio! Bom trabalho!');
     }
     if (estado.salvos >= estado.meta) {
       estado.nivel++;
@@ -956,6 +960,31 @@ export function criarJogo(cena, ui, mundo) {
     portal.rotulo.definir(texto, '#fff6df');
   }
 
+  /* ---------- setas indicadoras (sutis, giram em volta do pastor) ---------- */
+  function criarSeta(cor) {
+    const forma = new THREE.Shape();
+    forma.moveTo(0.34, 0); forma.lineTo(-0.2, 0.22); forma.lineTo(-0.08, 0); forma.lineTo(-0.2, -0.22); forma.closePath();
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+    m.renderOrder = 5;
+    m.scale.setScalar(1.5);
+    m.visible = false;
+    cena.add(m);
+    return m;
+  }
+  const setaPortal = criarSeta(0xb15cff), setaChefe = criarSeta(0xff5a3a);
+  function apontar(seta, alvo, minimo, raio) {
+    const dx = alvo.x - pastor.x, dz = alvo.z - pastor.z, d = Math.hypot(dx, dz);
+    seta.visible = d > minimo;
+    if (!seta.visible) return;
+    seta.position.set(pastor.x + (dx / d) * raio, pastor.y + 0.12, pastor.z + (dz / d) * raio);
+    seta.rotation.y = -Math.atan2(dz, dx);
+    seta.material.opacity = 0.35 + 0.2 * Math.sin(estado.tempo * 4);
+  }
+  function atualizarSetas() {
+    if (portal && portal.estado !== 'selado') apontar(setaPortal, PORTAL, 3.5, 2.1); else setaPortal.visible = false;
+    if (chefe && chefe.fase !== 'morto') apontar(setaChefe, chefe, 6, 1.7); else setaChefe.visible = false;
+  }
+
   function atualizarPortal(dt) {
     if (!portal) return;
     portal.anel1.rotation.y += dt * 1.5;
@@ -995,7 +1024,7 @@ export function criarJogo(cena, ui, mundo) {
     chefe.fase = fase;
     chefe.tFase = 0;
     chefe.bateu = false;
-    const txt = { andar: ['Lanceiro', '#fff6df'], mira: ['Cuidado!', '#ff7b6b'], investida: ['!!!', '#ff7b6b'], cansado: ['Cansado', '#8dff9a'] }[fase];
+    const txt = { andar: chefe.furia ? ['Furioso!', '#ff4a3a'] : ['Lanceiro', '#fff6df'], mira: ['Cuidado!', '#ff7b6b'], investida: ['!!!', '#ff7b6b'], cansado: ['Cansado', '#8dff9a'] }[fase];
     if (txt) chefe.rotulo.definir(...txt);
   }
 
@@ -1014,6 +1043,13 @@ export function criarJogo(cena, ui, mundo) {
     if (!chefe || chefe.fase === 'morto') return;
     chefe.vida -= n;
     chefe.flash = 0.25;
+    if (!chefe.furia && chefe.vida > 0 && chefe.vida <= chefe.max / 2) { // na metade da vida: fica furioso
+      chefe.furia = true;
+      chefe.rotulo.definir('Furioso!', '#ff4a3a');
+      ui.banner('O chefe ficou furioso!', '#ff4a3a');
+      som.chefe();
+      efeito('explosao', chefe.x, chefe.y + 0.5, chefe.z, 1.2);
+    }
     const info = { nome: `Lanceiro ${terr().nome}`, vida: Math.max(chefe.vida, 0), max: chefe.max, retrato: `./ui/chefe_${terr().id}.png` };
     ui.chefe(info);
     if (chefe.vida > 0) return;
@@ -1048,14 +1084,19 @@ export function criarJogo(cena, ui, mundo) {
       const ax = c.x, az = c.z;
       if (d > 4) mover(c, (dx / d) * v * dt, (dz / d) * v * dt);
       if (Math.hypot(c.x - ax, c.z - az) < v * dt * 0.3 && d > 4 && noChao) c.vy = CFG.pulo; // preso: pula
-      if (c.tFase > 1.4 && d < 7) mudarFase('mira');
+      if (c.tFase > 1.4 && d < 7) {
+        // furioso: encadeia (nº do território + 2) estocadas; só descansa depois da última
+        c.golpes = c.furia ? CAMPANHA.territorios.findIndex((t) => t.id === terr().id) + 2 : 1;
+        c.encadeia = false;
+        mudarFase('mira');
+      }
       desenhar(c, dt, 8);
     } else if (c.fase === 'mira') {
       c.sprite.lado = Math.sign(dx) || 1;
       c.sprite.usar(`lanceiro_idle_${terr().id}`);
       c.dx = dx / d; // a direção trava no fim da mira: quem se mexer a tempo escapa
       c.dz = dz / d;
-      if (c.tFase >= L.mira) mudarFase('investida');
+      if (c.tFase >= L.mira * (c.encadeia ? 0.6 : 1)) mudarFase('investida');
       desenhar(c, dt, 10);
     } else if (c.fase === 'investida') {
       c.sprite.usar(`lanceiro_attack_${terr().id}`);
@@ -1066,7 +1107,11 @@ export function criarJogo(cena, ui, mundo) {
         c.bateu = true;
         dano(c); // pular ou usar o dash desvia da estocada
       }
-      if (c.tFase >= L.investida) mudarFase('cansado');
+      if (c.tFase >= L.investida) {
+        c.golpes--;
+        c.encadeia = c.golpes > 0;
+        mudarFase(c.encadeia ? 'mira' : 'cansado');
+      }
       desenhar(c, 0, 8);
     } else if (c.fase === 'cansado') {
       c.sprite.usar(`lanceiro_idle_${terr().id}`);
@@ -1094,6 +1139,7 @@ export function criarJogo(cena, ui, mundo) {
     get curral() { return curral; },
     get pastor() { return pastor; },
     get estado() { return estado; },
+    set dificuldade(v) { dificuldade = v === 'dificil' ? 'dificil' : 'normal'; },
     get contagem() { return { fila: fila.length, ovelhas: ovelhas.length, saqueadores: saqueadores.length }; },
     get saqueadores() { return saqueadores; },
     get ovelhas() { return ovelhas; },
@@ -1110,7 +1156,7 @@ export function criarJogo(cena, ui, mundo) {
       estado.invencivel -= dt;
       estado.onda -= dt;
       if (estado.onda <= 0) {
-        const onda = ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, terr());
+        const onda = ondaAtual();
         estado.onda = onda.intervalo;
         const teto = chefe ? Math.min(onda.teto, 4) : onda.teto; // durante o chefe, menos capangas
         for (let i = 0; i < onda.porOnda && saqueadores.length < teto; i++) novoSaqueador();
@@ -1127,6 +1173,7 @@ export function criarJogo(cena, ui, mundo) {
       atualizarLoja();
       atualizarBomba(dt);
       atualizarPortal(dt);
+      atualizarSetas();
       entregarNoCurral(dt);
       if (pastor.golpe != null) pastor.sprite.fixar(pastor.golpe / 0.3);
       desenhar(pastor, pastor.golpe != null ? 0 : dt, 10);

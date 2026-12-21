@@ -235,3 +235,14 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
   #over .botao, #over .botao.grande { font-size: 15px; border-width: 6px 8px 9px; border-image-width: 6px 8px 9px; padding-bottom: 3px; }
   #nomeBox { gap: 4px; }
 }
+
+/* TAMANHO DA INTERFACE (Opções): --ui = 0.8 pequeno · 1 médio · 1.25 grande. Aplicado a HUD, botões de toque e menus */
+:root { --ui: 1; }
+#hud, #touch > *, #btnPause, #btnTelaCheia, #chefeBox, #banner, #toast, .tela > * { zoom: var(--ui); }
+
+/* OPÇÕES: grupos de botões segmentados (dificuldade, tamanho da interface) */
+.grupo { display: grid; gap: 4px; width: 100%; font-weight: bold; justify-items: center; }
+.seg { display: flex; gap: 6px; }
+.seg button { padding: 4px 12px; border: 3px solid var(--tinta); border-radius: 8px; background: #fff8; font: bold 14px var(--fonte); color: var(--tinta); cursor: var(--cursor); }
+.seg button[aria-pressed="true"] { background: #3d8f99; color: var(--claro); text-shadow: 0 1px 0 var(--tinta); }
+.tela > * { max-width: calc(96vw / var(--ui)); } /* com zoom, 94vw viraria mais que a tela */

@@ -31,12 +31,13 @@ export const dentro = (r, x, z) => x >= r.x && x < r.x + r.w && z >= r.z && z < 
 
 /** Curva de dificuldade em função do tempo de partida (segundos). */
 export function ondaEm(t, maximo, extra = {}) {
-  const { teto = 0, grandao = 0, arqueiros = 0 } = extra; // bônus do território
+  const { teto = 0, grandao = 0, arqueiros = 0, dificil = false } = extra; // bônus do território; dificil = modo difícil
+  const d = dificil ? CAMPANHA.dificil : { teto: 0, intervalo: 1, porOnda: 0, arqueiros: 0 };
   return {
-    intervalo: Math.max(1.4, 4.5 - t / 40),
-    teto: Math.min(maximo + teto, 3 + Math.floor(t / 14) + teto),
-    porOnda: t < 75 ? 1 : t < 180 ? 2 : 3,
-    maxArqueiros: t < 15 ? 0 : Math.min(6 + arqueiros, 1 + Math.floor((t - 15) / 40) + arqueiros),
+    intervalo: Math.max(1.4 * d.intervalo, (4.5 - t / 40) * d.intervalo),
+    teto: Math.min(maximo + teto + d.teto, 3 + Math.floor(t / 14) + teto + d.teto),
+    porOnda: (t < 75 ? 1 : t < 180 ? 2 : 3) + d.porOnda,
+    maxArqueiros: t < 15 ? 0 : Math.min(6 + arqueiros + d.arqueiros, 1 + Math.floor((t - 15) / 40) + arqueiros + d.arqueiros),
     chanceGrandao: (t < 60 ? 0 : Math.min(0.4, 0.15 + (t - 60) / 600)) + grandao,
   };
 }

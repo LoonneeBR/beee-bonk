@@ -53,3 +53,9 @@
 - Mosteiro/monge: só bênção grátis (dash ou pulo duplo), uma por território, nos territórios 1 e 2; não há mais loja nele.
 - Comerciante (novo edifício sorteado): cura e no máximo 1 nível de cada melhoria por território; o resto vem de ovelhas no curral.
 - `npm test`: 15 passaram. Simulado no navegador: comerciante (1 compra remove o item), monge (só bênção, bênção concedida). Não testado: monge no território 2 e comerciante após o portal.
+
+## 2026-12-21 — Ajustes pós-teste no celular
+- Rótulo do monge não é mais cortado (a letra encolhe para caber). Opções: dificuldade (Normal/Difícil: +3 de teto, +1 por onda, ondas 25% mais rápidas, +1 arqueiro) e tamanho da interface (Pequeno/Médio/Grande, via CSS `zoom`), salvos no navegador.
+- Setas sutis em volta do pastor apontando para o portal e para o chefe. Com todas as melhorias no máximo, cada ovelha entregue mostra "Curral cheio! Bom trabalho!".
+- Chefe: vida 14/20/26 (antes 10/14/18). Ao chegar à metade fica furioso e encadeia 2/3/4 estocadas (amarelo/vermelho/preto); só descansa após a última.
+- `npm test`: 16 passaram; build ok. Simulado no navegador: opções e persistência, seta do portal, furioso no amarelo (andar>mira>investida>mira>investida>cansado), aviso de curral cheio, rótulo do monge. Não testado: seta do chefe fora da tela, furioso vermelho/preto (2+ estocadas além do amarelo), interface grande/pequena no celular real.

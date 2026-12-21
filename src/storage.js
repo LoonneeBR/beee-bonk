@@ -1,6 +1,6 @@
 // Preferências e recordes no próprio navegador. Falha em silêncio se o armazenamento estiver bloqueado.
 const CHAVE = 'beee-bonk';
-const PADRAO = { musica: 60, efeitos: 80, nome: 'Pastor', rank: [] };
+const PADRAO = { musica: 60, efeitos: 80, nome: 'Pastor', dificuldade: 'normal', interface: 'medio', rank: [] };
 
 export function carregar() {
   try {
