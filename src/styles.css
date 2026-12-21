@@ -236,8 +236,8 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
   #nomeBox { gap: 4px; }
 }
 
-/* TAMANHO DA INTERFACE (Opções): --ui = 0.8 pequeno · 1 médio · 1.25 grande. Aplicado a HUD, botões de toque e menus */
-:root { --ui: 1; }
+/* TAMANHO DA INTERFACE (Opções): --ui = 0.65 pequeno · 0.85 médio · 1.05 grande. Aplicado a HUD, botões de toque e menus */
+:root { --ui: 0.85; }
 #hud, #touch > *, #btnPause, #btnTelaCheia, #chefeBox, #banner, #toast, .tela > * { zoom: var(--ui); }
 
 /* OPÇÕES: grupos de botões segmentados (dificuldade, tamanho da interface) */

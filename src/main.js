@@ -197,9 +197,9 @@ function ligarMenus() {
   aplicarVolume();
 
   /* OPÇÕES EM SEGMENTOS: dificuldade e tamanho da interface (salvos no navegador) */
-  const ESCALA_UI = { pequeno: 0.8, medio: 1, grande: 1.25 };
+  const ESCALA_UI = { pequeno: 0.65, medio: 0.85, grande: 1.05 };
   const aplicarPreferencias = () => {
-    document.documentElement.style.setProperty('--ui', ESCALA_UI[dados.interface] ?? 1);
+    document.documentElement.style.setProperty('--ui', ESCALA_UI[dados.interface] ?? 0.85);
     jogo.dificuldade = dados.dificuldade;
   };
   for (const [id, chave] of [['#segDificuldade', 'dificuldade'], ['#segInterface', 'interface']]) {
