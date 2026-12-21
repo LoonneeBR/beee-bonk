@@ -179,3 +179,7 @@ kbd.longa { min-width: 110px; }
 :root { --cursor: url(/ui/cursor.png) 9 2, auto; }
 html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaItens .botao { cursor: var(--cursor); }
 #lojaItens .botao:disabled, button:disabled { cursor: var(--cursor); }
+
+/* BOTÃO TELA CHEIA — canto superior direito, ao lado do pausar; altere posição/cor aqui */
+#btnTelaCheia { position: fixed; top: 8px; right: 68px; z-index: 30; width: 52px; height: 55px; padding-bottom: 6px; border: 0; background: url(/ui/square_blue.png) center / 100% 100%; font: bold 24px var(--fonte); color: var(--claro); cursor: var(--cursor); }
+#btnTelaCheia[hidden] { display: none; }

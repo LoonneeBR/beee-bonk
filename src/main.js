@@ -137,6 +137,7 @@ function ligarMenus() {
     if (ui.tela !== 'capa' || !$('#capaToque').dataset.pronto) return;
     ligarAudio(); // o clique da capa libera o áudio (regra dos navegadores)
     balidoDaCapa();
+    if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement) telaCheia();
     ui.mostrar('menu');
   };
   $('#capa').onclick = entrar;
@@ -160,6 +161,16 @@ function ligarMenus() {
   $('#btnQuit').onclick = irAoMenu;
   $('#btnResume').onclick = continuar;
   $('#btnPause').onclick = pausar;
+
+  /* TELA CHEIA: botão ⛶ e entrada automática no 1º toque em aparelhos de toque (precisa de gesto do usuário).
+     Não existe no iPhone/Safari: lá o botão fica escondido. */
+  const telaCheia = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+    ?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  if (document.fullscreenEnabled) {
+    $('#btnTelaCheia').hidden = false;
+    $('#btnTelaCheia').onclick = telaCheia;
+    document.addEventListener('fullscreenchange', () => { $('#btnTelaCheia').textContent = document.fullscreenElement ? '✕' : '⛶'; });
+  }
   $('#btnRank').onclick = () => { ui.preencherRank(dados.rank); abrir('rank'); };
   $('#btnOptions').onclick = () => abrir('options');
   $('#btnPauseOptions').onclick = () => abrir('options');
