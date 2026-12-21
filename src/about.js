@@ -159,18 +159,18 @@ export function criarSobre(canvas, { final = false } = {}) {
         const sheet = Math.hypot(c.vx, c.vy) > MOVENDO ? clawd.move : clawd.idle;
         const q = Math.floor(performance.now() / 120 + c.fase) % 6;
         ctx.save();
-        ctx.translate(c.x, c.y + 4);
+        ctx.translate(c.x, c.y);
         ctx.scale(c.lado, 1);
-        if (sheet.naturalWidth) ctx.drawImage(sheet, q * 59, 0, 59, 64, -24, -46, 48, 52);
+        if (sheet.naturalWidth) ctx.drawImage(sheet, q * 59, 0, 59, 64, -24, -26, 48, 52); // centro do corpo (30,32) em (0,0)
         ctx.restore();
       } else if (c.tipo === 'c') {
         const mov = Math.hypot(c.vx, c.vy) > MOVENDO ? 'move' : 'idle';
         const sheet = ovelha[mov], n = QUADROS[mov];
         const q = Math.floor(performance.now() / 140 + c.fase) % n;
         ctx.save();
-        ctx.translate(c.x, c.y + 4);
+        ctx.translate(c.x, c.y);
         ctx.scale(c.lado, 1);
-        if (sheet.naturalWidth) ctx.drawImage(sheet, q * 128, 0, 128, 128, -48, -88, 96, 96);
+        if (sheet.naturalWidth) ctx.drawImage(sheet, q * 128, 0, 128, 128, -48, -47, 96, 96); // centro do corpo (63,62) em (0,0): colide onde se vê
         ctx.restore();
       } else {
         ctx.fillStyle = '#fff6df';
@@ -199,7 +199,8 @@ export function criarSobre(canvas, { final = false } = {}) {
 
   function posicao(e) {
     const r = canvas.getBoundingClientRect();
-    const x = e.clientX - r.left, y = e.clientY - r.top, t = performance.now();
+    // o painel usa CSS zoom (tamanho da interface): converte o ponteiro da tela para as coordenadas do canvas (w x h)
+    const x = (e.clientX - r.left) * (w / r.width), y = (e.clientY - r.top) * (h / r.height), t = performance.now();
     const dt = Math.max((t - mouse.t) / 1000, 0.008);
     if (mouse.ativo) {
       mouse.vx = (x - mouse.x) / dt;

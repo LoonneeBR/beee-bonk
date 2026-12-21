@@ -122,3 +122,8 @@
 - Servidor: migration v4 e Edge Function v3 (p_risco <= 3 x (território+1), p_corridas <= território+1); mesma fórmula do jogo (270 nos dois no caso de teste).
 - Testado: 21 testes unitários; no navegador: sem tela/opção de dificuldade, 3 níveis de risco (4ª ativação ignorada), corrida só começa na última torre, concluída (+bônus), abandono pelo portal invalida (mult 1,30 sem o bônus); no banco: 270 e risco 4 no território 0 rejeitado. NÃO testado: celular, balanceamento do tempo da corrida e do risco, impacto real do risco no ritmo de inimigos em partida jogada.
 - Decisão minha (ambígua no pedido): corrida expirada não anula nada; só o abandono com a corrida ativa anula.
+
+## 2026-12-21 — Sobre: colisão do mouse
+- Causa 1: o painel usa CSS `zoom` (tamanho da interface); `getBoundingClientRect` volta em px de tela, mas o canvas desenha em px de layout. O ponteiro agora é convertido por `w / r.width` (antes errava mais longe do canto superior esquerdo).
+- Causa 2: as ovelhas e o Clawd eram desenhados ~37 px acima do ponto de colisão. O sprite agora é centrado no corpo visível, então a colisão acontece onde se vê.
+- Testado: canvas medido (726 px de layout x 617 px na tela) e captura com o cursor no centro (ovelhas afastadas ao redor). NÃO testado em celular/toque.
