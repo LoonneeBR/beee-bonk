@@ -41,6 +41,7 @@
     <div id="stick"><i></i></div>
     <button id="btnJump" type="button">Pular</button>
     <button id="btnDash" type="button" hidden>Dash</button>
+    <button id="btnSlam" type="button" hidden>Impacto</button>
     <button id="btnThrow" type="button">Bonk!</button>
   </div>
 
@@ -156,7 +157,11 @@
     <h2 class="fita fita-amarela" id="lojaTitulo">Comerciante</h2>
     <div class="painel papel">
       <p id="lojaMoedas"></p>
-      <div id="lojaItens"></div>
+      <div id="lojaCarrossel">
+        <button id="lojaPrev" type="button" aria-label="Anterior">‹</button>
+        <div id="lojaItens"></div>
+        <button id="lojaNext" type="button" aria-label="Próximo">›</button>
+      </div>
       <button id="btnLojaSair" class="botao vermelho" type="button">Sair</button>
     </div>
   </section>
@@ -171,26 +176,34 @@
     <h2 class="fita fita-vermelha" id="overTitulo">Fim de pasto</h2>
     <div class="painel papel">
       <div id="overEsq" class="coluna">
-      <p id="recorde" hidden></p>
-      <div id="placar"><small>PONTOS</small><b id="pontosGrande">0</b></div>
-      <div id="stats">
-        <div class="stat"><img src="./ui/i_sheep.png" alt=""><b id="stSalvos">0</b><small>ovelhas salvas</small></div>
-        <div class="stat"><img src="./ui/i_hammer.png" alt=""><b id="stBonks">0</b><small>bonks</small></div>
-        <div class="stat"><img src="./ui/i_note.png" alt=""><b id="stTempo">0:00</b><small>tempo</small></div>
-        <div class="stat"><img src="./ui/i_coin.png" alt=""><b id="stMoedas">0</b><small>moedas</small></div>
-      </div>
-      <p id="stTerr"></p>
+        <p id="recorde" hidden></p>
+        <div id="placar"><small>PONTOS</small><b id="pontosGrande">0</b></div>
+        <!-- trajeto: 3 torres (amarelo, vermelho, preto); o pastor fica onde a partida terminou -->
+        <div id="trajeto" aria-label="Território onde a partida terminou">
+          <div class="no" style="--cor:#f2c230"><i class="torre"></i><small>Amarelo</small></div>
+          <div class="no" style="--cor:#e0453a"><i class="torre"></i><small>Vermelho</small></div>
+          <div class="no" style="--cor:#3a3a46"><i class="torre"></i><small>Preto</small></div>
+          <img id="trajetoPastor" src="./ui/avatar.png" alt="Pastor">
+        </div>
+        <div id="stats">
+          <div class="stat"><img src="./ui/i_sheep.png" alt=""><b id="stSalvos">0</b><small>salvas</small></div>
+          <div class="stat"><img src="./ui/i_hammer.png" alt=""><b id="stBonks">0</b><small>bonks</small></div>
+          <div class="stat"><img src="./ui/i_note.png" alt=""><b id="stTempo">0:00</b><small>tempo</small></div>
+          <div class="stat"><img src="./ui/i_coin.png" alt=""><b id="stMoedas">0</b><small>moedas</small></div>
+        </div>
       </div>
       <div id="overDir" class="coluna">
-      <div id="nomeBox" hidden>
-        <label><span>Seu nome</span><input id="nomeRank" type="text" maxlength="14" autocomplete="off" placeholder="Pastor"></label>
-        <button id="btnSalvarNome" class="botao" type="button">Salvar no ranking</button>
-      </div>
-      <p id="nomeOk" hidden>✔ Salvo no ranking!</p>
-      <button id="btnAgain" class="botao vermelho grande" type="button">Jogar de novo</button>
-      <button id="btnOverRank" class="botao" type="button"><img src="./ui/i_coin.png" alt="">Ranking</button>
-      <button id="btnMenu" class="botao" type="button">Menu principal</button>
-      <button id="btnReview" class="botao" type="button" hidden>Avaliar ★</button>
+        <div id="nomeBox" hidden>
+          <input id="nomeRank" type="text" maxlength="14" autocomplete="off" placeholder="Seu nome" aria-label="Seu nome">
+          <button id="btnSalvarNome" class="botao" type="button">Salvar</button>
+        </div>
+        <p id="nomeOk" hidden>✔ Salvo no ranking!</p>
+        <button id="btnAgain" class="botao vermelho grande" type="button">Jogar de novo</button>
+        <div class="par">
+          <button id="btnOverRank" class="botao" type="button"><img src="./ui/i_coin.png" alt="">Ranking</button>
+          <button id="btnMenu" class="botao" type="button">Menu</button>
+        </div>
+        <button id="btnReview" class="botao" type="button" hidden>Avaliar ★</button>
       </div>
     </div>
   </section>

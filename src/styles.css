@@ -257,3 +257,46 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 .escolha:hover, .escolha:focus-visible { background: #fff; border-color: #3d8f99; transform: translateY(-2px); }
 .escolha[data-v="dificil"]:hover, .escolha[data-v="dificil"]:focus-visible { border-color: #e0453a; }
 @media (max-width: 520px) { #escolhas { grid-template-columns: 1fr; } .escolha { flex-direction: row; text-align: left; flex-wrap: wrap; } .escolha span { flex-basis: 100%; } }
+
+/* HABILIDADE IMPACTO (botão de toque): acima do botão de pular */
+#touch #btnSlam { right: 116px; bottom: 118px; width: 66px; height: 70px; font-size: 13px; background-image: url(/ui/round_blue.png); }
+
+/* COMERCIANTE E MONGE: cards em carrossel horizontal (rolagem com o dedo, setas ou o scroll do mouse) */
+#lojaCarrossel { display: flex; align-items: center; gap: 4px; width: 100%; }
+#lojaItens { display: flex; gap: var(--espaco); flex: 1; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 2px; scrollbar-width: none; }
+#lojaItens::-webkit-scrollbar { display: none; }
+#lojaItens > p { margin: 0 auto; }
+#lojaPrev, #lojaNext { flex: none; width: 34px; height: 56px; border: 3px solid var(--tinta); border-radius: 10px; background: #3d8f99; color: var(--claro); font: bold 28px var(--fonte); line-height: 1; padding: 0 0 4px; }
+.carta { flex: none; scroll-snap-align: center; width: 168px; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 8px; border: 4px solid var(--tinta); border-radius: 12px; background: #fff8; font-family: var(--fonte); color: var(--tinta); text-align: center; }
+.carta img { width: 44px; height: 44px; object-fit: contain; }
+.carta b { font-size: 17px; }
+.carta small { display: block; font-size: 12px; font-weight: normal; }
+.carta em { font-style: normal; font-size: 13px; color: #7a5a3a; }
+.carta strong { margin-top: 2px; padding: 2px 10px; border: 2px solid var(--tinta); border-radius: 10px; background: #ffd23f; }
+.carta:not(:disabled):hover, .carta:focus-visible { background: #fff; border-color: #3d8f99; }
+.carta:disabled { filter: grayscale(.7) brightness(.88); }
+
+/* FIM DE JOGO (versão final): sem rolagem. Trajeto das 3 torres + estatísticas compactas */
+#trajeto { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+#trajeto .no { position: relative; display: grid; justify-items: center; gap: 2px; padding-top: 34px; }
+#trajeto .no::after { content: ""; position: absolute; top: 66px; left: 50%; width: 100%; border-top: 4px dashed #7a5a3a; z-index: 0; }
+#trajeto .no:last-of-type::after { display: none; }
+#trajeto .torre { position: relative; z-index: 1; width: 30px; height: 56px; background: url(/sprites/tower.png) center / contain no-repeat; image-rendering: pixelated; filter: grayscale(1) brightness(.75); }
+#trajeto .feito .torre, #trajeto .aqui .torre { filter: none; }
+#trajeto .no small { padding: 0 8px; border-radius: 10px; background: var(--cor); color: #fff; font-weight: bold; font-size: 11px; opacity: .55; }
+#trajeto .feito small, #trajeto .aqui small { opacity: 1; }
+#trajetoPastor { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 38px; height: auto; z-index: 2; filter: drop-shadow(0 2px 0 #0004); }
+#trajetoPastor.morto { filter: grayscale(1) drop-shadow(0 2px 0 #0004); rotate: -14deg; }
+#over #stats { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+#over .stat { display: grid; justify-items: center; grid-template-columns: none; grid-template-rows: none; gap: 0; padding: 4px 2px; text-align: center; }
+#over .stat img { grid-row: auto; width: 22px; height: 22px; }
+#over .stat b { font-size: 16px; }
+#over .stat small { font-size: 10px; }
+#nomeBox { display: flex; gap: 6px; width: 100%; align-items: center; }
+#nomeBox input { flex: 1; width: auto; min-width: 0; }
+#nomeBox .botao { flex: none; min-width: 0; }
+#over .par { display: flex; gap: 6px; width: 100%; }
+#over .par .botao { flex: 1; min-width: 0; }
+#over #pontosGrande { font-size: 50px; }
+@media (max-width: 520px) and (min-height: 521px) { #over .painel { gap: 8px; } #over #pontosGrande { font-size: 54px; } }
+@media (max-height: 520px) { #over #pontosGrande { font-size: 40px; } #trajeto .no { padding-top: 28px; } #trajeto .no::after { top: 58px; } #trajeto .torre { height: 44px; width: 24px; } #trajetoPastor { width: 30px; } #over .botao, #over .botao.grande { width: auto; } #over .par .botao, #over #btnAgain { width: 100%; } }

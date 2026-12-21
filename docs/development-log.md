@@ -59,3 +59,10 @@
 - Setas sutis em volta do pastor apontando para o portal e para o chefe. Com todas as melhorias no máximo, cada ovelha entregue mostra "Curral cheio! Bom trabalho!".
 - Chefe: vida 14/20/26 (antes 10/14/18). Ao chegar à metade fica furioso e encadeia 2/3/4 estocadas (amarelo/vermelho/preto); só descansa após a última.
 - `npm test`: 16 passaram; build ok. Simulado no navegador: opções e persistência, seta do portal, furioso no amarelo (andar>mira>investida>mira>investida>cansado), aviso de curral cheio, rótulo do monge. Não testado: seta do chefe fora da tela, furioso vermelho/preto (2+ estocadas além do amarelo), interface grande/pequena no celular real.
+
+## 2026-12-21 — Rodada 3 de ajustes
+- Inimigos presos: depois de ~0,5 s sem sair do lugar (e pular), contornam andando de lado por 1,4 s.
+- Nova habilidade Impacto (no ar, Ctrl/C ou botão de toque): mergulha e empurra os inimigos num raio de 3,2 para trás, sem dano. Entra como 3ª bênção do monge (monges só nos territórios 1 e 2: o jogador escolhe 2 das 3 habilidades).
+- Comerciante/monge em cards num carrossel horizontal. Níveis mostram o atual (0/4, 0/3...). Placa sobre o curral: "Faltam N" e "Cheio".
+- Fim de jogo sem rolagem (retrato 390x740 e paisagem 760x340), com trajeto das 3 torres e o pastor no território onde a partida acabou.
+- `npm test`: 16 passaram; build ok. Simulado no navegador: empurrão do impacto (+3,0 de deslocamento), placa do curral, carrossel, fim de jogo nos dois formatos, rótulo da ovelha-bomba cabendo. Não testado: inimigo preso de verdade contornando, botão Impacto no toque real, Ctrl em outros navegadores.

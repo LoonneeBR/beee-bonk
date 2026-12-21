@@ -58,6 +58,8 @@ export const CAMPANHA = {
   lanceiro: { mira: 0.8, investida: 0.45, velInvestida: 13, velAndar: 1.6 },
   // modo difícil: mais inimigos, chegando mais rápido
   dificil: { teto: 3, intervalo: 0.75, porOnda: 1, arqueiros: 1 },
+  // impacto no chão (pulo + Ctrl): mergulho rápido e onda que empurra os inimigos para trás
+  impacto: { raio: 3.2, forca: 2.2, mergulho: 22 },
   torre: { alcance: 6.5, recarga: 2.2 }, // mesmo ritmo dos arqueiros inimigos (~2,2 s por flecha)
   // vel: multiplica a velocidade dos inimigos; teto: inimigos extras; grandao: chance extra de inimigo forte
   territorios: [

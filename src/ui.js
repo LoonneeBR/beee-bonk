@@ -65,7 +65,7 @@ export function criarUI() {
         img.src = `./ui/${m.icone}.png`;
         img.alt = '';
         meio.append(el('small', m.desc));
-        b.append(img, meio, el('em', `Nv ${nivel + 1}/${m.max + bonus}`));
+        b.append(img, meio, el('em', `Nv ${nivel}/${m.max + bonus}`)); // nível atual (começa em 0)
         b.onclick = () => {
           aplicar(m.id);
           ui.mostrar(null);
@@ -98,6 +98,9 @@ export function criarUI() {
     dashLiberado(sim) {
       $('#btnDash').hidden = !sim;
     },
+    impactoLiberado(sim) {
+      $('#btnSlam').hidden = !sim;
+    },
     /** Mosteiro (bênção do monge + loja): o jogo fica pausado. api = { itens(), comprar(id), fechar(), moedas() }. */
     abrirLoja(api) {
       lojaApi = api;
@@ -108,14 +111,14 @@ export function criarUI() {
         const itens = api.itens();
         $('#lojaItens').replaceChildren(...(itens.length ? itens : [{ vazio: true }]).map((i) => {
           if (i.vazio) return el('p', api.moedas ? 'Nada para comprar agora. Melhorias novas vêm ao levar ovelhas ao curral!' : 'O monge não tem mais bênçãos agora.');
-          const b = document.createElement('button'), img = new Image(), meio = el('span', i.nome);
+          const b = document.createElement('button'), img = new Image(), meio = el('b', i.nome);
           b.type = 'button';
-          b.className = 'botao';
+          b.className = 'carta';
           b.disabled = (api.moedas?.() ?? 0) < i.custo;
           img.src = `./ui/${i.icone}.png`;
           img.alt = '';
           meio.append(el('small', i.desc));
-          b.append(img, meio, el('em', i.custo === 0 ? 'Bênção' : (i.max ? `Nv ${i.nivel}/${i.max} · ` : '') + `${i.custo}`));
+          b.append(img, meio, el('em', i.custo === 0 ? 'Bênção' : (i.max ? `Nv ${i.nivel}/${i.max}` : '')), el('strong', i.custo === 0 ? 'Grátis' : `${i.custo} moedas`));
           b.onclick = () => { api.comprar(i.id); montar(); };
           return b;
         }));
@@ -157,7 +160,12 @@ export function criarUI() {
       $('#stBonks').textContent = e.bonks;
       $('#stTempo').textContent = tempo(e.tempo);
       $('#stMoedas').textContent = e.moedas;
-      $('#stTerr').textContent = venceu ? 'Você zerou os 3 territórios!' : `Chegou ao território ${TERRITORIOS[e.territorio]}`;
+      // trajeto das 3 torres: feitas ficam acesas; o pastor aparece no território onde terminou
+      const nos = [...document.querySelectorAll('#trajeto .no')], aqui = venceu ? nos.length - 1 : Math.min(e.territorio, nos.length - 1);
+      nos.forEach((n, i) => { n.classList.toggle('feito', venceu || i < e.territorio); n.classList.toggle('aqui', i === aqui); });
+      const p = $('#trajetoPastor');
+      p.classList.toggle('morto', !venceu);
+      nos[aqui].append(p);
       contar($('#pontosGrande'), pontos);
       ui.mostrar('over');
     },

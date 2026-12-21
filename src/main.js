@@ -167,6 +167,8 @@ function ligarMenus() {
   $('#btnQuit').onclick = irAoMenu;
   $('#btnResume').onclick = continuar;
   $('#btnPause').onclick = pausar;
+  $('#lojaPrev').onclick = () => $('#lojaItens').scrollBy({ left: -190, behavior: 'smooth' });
+  $('#lojaNext').onclick = () => $('#lojaItens').scrollBy({ left: 190, behavior: 'smooth' });
 
   /* TELA CHEIA: botão ⛶ e entrada automática no 1º toque em aparelhos de toque (precisa de gesto do usuário).
      Não existe no iPhone/Safari: lá o botão fica escondido. */

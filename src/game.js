@@ -242,12 +242,13 @@ export function criarJogo(cena, ui, mundo) {
     estado = {
       tempo: 0, tempoTerr: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, vidaMax: CFG.coracoes, niveis: {}, nivel: 0,
       meta: CFG.metaMelhoria, onda: 4, recarga: 0, invencivel: 0, curralEspera: 0,
-      moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, dashT: 0, dashRecarga: 0, vitoria: false, loja: false, lojaTrava: false, lojaComprou: {},
+      moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, loja: false, lojaTrava: false, lojaComprou: {},
     };
     pastor = ator('pawn_idle', CFG.inicio.x, CFG.inicio.z, 1, 0.35);
     trilha = [{ x: pastor.x, z: pastor.z }];
     povoar();
     ui.dashLiberado(false);
+    ui.impactoLiberado(false);
     ui.atualizar(estado, 0);
   }
 
@@ -339,6 +340,25 @@ export function criarJogo(cena, ui, mundo) {
     pastor.vz = ((pastor.z - s.z) / m) * 6;
   }
 
+  /** Onda de choque da aterrissagem: empurra os inimigos próximos para longe (sem dano). */
+  function impactoNoChao() {
+    const { raio, forca } = CAMPANHA.impacto;
+    efeito('dust', pastor.x, pastor.y, pastor.z, 3.2);
+    som.bonk();
+    const empurrar = (a) => {
+      const d = dist(a, pastor) || 0.01;
+      return d < raio && Math.abs(a.y - pastor.y) < 1.3 ? [(a.x - pastor.x) / d, (a.z - pastor.z) / d] : null;
+    };
+    for (const s of saqueadores) {
+      const n = empurrar(s);
+      if (n) golpear(s, n[0], n[1], forca, 0);
+    }
+    if (chefe && chefe.fase !== 'morto') {
+      const n = empurrar(chefe);
+      if (n) mover(chefe, n[0] * 1.6, n[1] * 1.6);
+    }
+  }
+
   function atualizarPastor(dt, inp) {
     const noChao = gravidade(pastor, dt);
     const v = CFG.velocidade * mods.velocidade;
@@ -369,6 +389,15 @@ export function criarJogo(cena, ui, mundo) {
       pastor.vy = CFG.pulo * mods.pulo * 0.9;
       efeito('dust', pastor.x, pastor.y, pastor.z, 0.8);
       som.pulo();
+    }
+    if (inp.impacto && estado.impacto && !noChao && !pastor.mergulho) { // pulo + Ctrl: mergulha no chão
+      pastor.mergulho = true;
+      pastor.vy = -CAMPANHA.impacto.mergulho;
+      som.dash();
+    }
+    if (pastor.mergulho && noChao) {
+      pastor.mergulho = false;
+      impactoNoChao();
     }
     if (inp.x && pastor.golpe == null) pastor.sprite.lado = Math.sign(inp.x);
     if (dist(pastor, trilha[0]) > 0.08) {
@@ -555,8 +584,18 @@ export function criarJogo(cena, ui, mundo) {
     const base = arqueiro ? CFG.velArqueiro : CFG.velSaqueador;
     const v = base * terr().vel * (1 + Math.min(estado.tempoTerr / 400, 0.6)) * (fugir ? -1 : 1);
     const ax = s.x, az = s.z;
-    mover(s, (dx / d) * v * dt, (dz / d) * v * dt);
-    if (Math.hypot(s.x - ax, s.z - az) < Math.abs(v) * dt * 0.3 && noChao) s.vy = CFG.pulo; // preso: pula
+    let mx = dx / d, mz = dz / d;
+    if (s.desvio > 0) { // contornando: anda de lado (perpendicular ao alvo) misturado com um pouco de avanço
+      s.desvio -= dt;
+      mx = mx * 0.35 - (dz / d) * s.ladoDesvio * 0.9;
+      mz = mz * 0.35 + (dx / d) * s.ladoDesvio * 0.9;
+    }
+    mover(s, mx * v * dt, mz * v * dt);
+    if (Math.hypot(s.x - ax, s.z - az) < Math.abs(v) * dt * 0.3 && noChao) {
+      s.vy = CFG.pulo; // preso: pula e, se continuar preso, procura outra rota
+      s.preso = (s.preso ?? 0) + dt;
+      if (s.preso > 0.5) { s.desvio = 1.4; s.ladoDesvio = Math.random() < 0.5 ? 1 : -1; s.preso = 0; }
+    } else s.preso = Math.max(0, (s.preso ?? 0) - dt);
     if (fugir) s.sprite.lado *= -1;
     return true;
   }
@@ -609,6 +648,17 @@ export function criarJogo(cena, ui, mundo) {
 
   /* ---------- curral e melhorias ---------- */
 
+  // Placa em cima do curral: quantas ovelhas faltam para a próxima melhoria; "Cheio" quando tudo está no máximo
+  const rotuloCurral = new Rotulo('', '#ffd23f');
+  cena.add(rotuloCurral.mesh);
+  const curralCheio = () => MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, bonusTeto()));
+  function atualizarRotuloCurral() {
+    const cheio = curralCheio();
+    rotuloCurral.definir(cheio ? 'Cheio' : `Faltam ${Math.max(estado.meta - estado.salvos, 0)}`, cheio ? '#8dff9a' : '#ffd23f');
+    rotuloCurral.mesh.position.set(curral.x + curral.w / 2, 1.1, curral.z - 0.1);
+    rotuloCurral.mesh.visible = true;
+  }
+
   function entregarNoCurral(dt) {
     estado.curralEspera -= dt;
     if (!fila.length || estado.curralEspera > 0 || !dentro(curral, pastor.x, pastor.z)) return;
@@ -623,7 +673,7 @@ export function criarJogo(cena, ui, mundo) {
       estado.salvos++;
       som.salvo();
       novaOvelha();
-      if (MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, bonusTeto()))) ui.avisar('Curral cheio! Bom trabalho!');
+      if (curralCheio()) ui.avisar('Curral cheio! Bom trabalho!');
     }
     if (estado.salvos >= estado.meta) {
       estado.nivel++;
@@ -832,7 +882,7 @@ export function criarJogo(cena, ui, mundo) {
   }
 
   /** O monge aparece nos territórios 1 e 2 e dá UMA bênção grátis por território (dash ou pulo duplo). */
-  const habilidadesLivres = () => [!estado.dash && 'dash', !estado.pulo2 && 'pulo2'].filter(Boolean);
+  const habilidadesLivres = () => [!estado.dash && 'dash', !estado.pulo2 && 'pulo2', !estado.impacto && 'impacto'].filter(Boolean);
   const bencaoDisponivel = () => estado.territorio <= 1 && !estado.bencao && habilidadesLivres().length > 0;
 
   /** Mosteiro: SÓ bênção (grátis, uma por território): dash ou pulo duplo. */
@@ -841,6 +891,7 @@ export function criarJogo(cena, ui, mundo) {
     if (bencaoDisponivel()) {
       if (!estado.dash) itens.push({ id: 'dash', nome: 'Bênção: Dash', desc: 'Shift / L: corrida curta que desvia de golpes. Só uma bênção por território!', custo: 0, icone: 'i_arrow' });
       if (!estado.pulo2) itens.push({ id: 'pulo2', nome: 'Bênção: Pulo duplo', desc: 'Pule de novo no ar. Só uma bênção por território!', custo: 0, icone: 'i_up' });
+      if (!estado.impacto) itens.push({ id: 'impacto', nome: 'Bênção: Impacto', desc: 'No ar, Ctrl: mergulha e empurra os inimigos para trás. Só uma bênção por território!', custo: 0, icone: 'i_hammer' });
     }
     return itens;
   }
@@ -849,6 +900,9 @@ export function criarJogo(cena, ui, mundo) {
     if (id === 'dash') {
       estado.dash = true;
       ui.dashLiberado(true);
+    } else if (id === 'impacto') {
+      estado.impacto = true;
+      ui.impactoLiberado(true);
     } else estado.pulo2 = true;
     som.nivel();
     ui.banner('Bênção recebida!', '#ffd23f');
@@ -864,7 +918,7 @@ export function criarJogo(cena, ui, mundo) {
     }
     for (const m of MELHORIAS) {
       const nivel = estado.niveis[m.id] ?? 0, teto = tetoMelhoria(m, bonusTeto());
-      if (nivel < teto && !estado.lojaComprou[m.id]) itens.push({ id: m.id, nome: m.nome, desc: m.desc + ' (1 nível por território)', custo: CAMPANHA.custoMelhoria, icone: m.icone, nivel: nivel + 1, max: teto });
+      if (nivel < teto && !estado.lojaComprou[m.id]) itens.push({ id: m.id, nome: m.nome, desc: m.desc, custo: CAMPANHA.custoMelhoria, icone: m.icone, nivel, max: teto });
     }
     return itens;
   }
@@ -1125,6 +1179,7 @@ export function criarJogo(cena, ui, mundo) {
   /** Cena de fundo do menu: ovelhas pastam, sem inimigos nem recrutamento. */
   function passeio(dt) {
     for (const p of marcadores) p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false; // sem placas no menu
+    rotuloCurral.mesh.visible = false;
     for (const o of ovelhas) {
       const andando = ovelhaSolta(o, dt, false);
       o.sprite.usar(andando ? 'sheep_move' : 'sheep_idle');
@@ -1175,6 +1230,7 @@ export function criarJogo(cena, ui, mundo) {
       atualizarPortal(dt);
       atualizarSetas();
       entregarNoCurral(dt);
+      atualizarRotuloCurral();
       if (pastor.golpe != null) pastor.sprite.fixar(pastor.golpe / 0.3);
       desenhar(pastor, pastor.golpe != null ? 0 : dt, 10);
       for (const e of [...efeitos]) {
