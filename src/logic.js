@@ -85,6 +85,12 @@ export function sortearMelhorias(niveis, sorte = Math.random, bonus = 0) {
   return livres.slice(0, 3);
 }
 
+/** Nome do ranking: só letras (com acento), números, espaço, ponto, hífen e sublinhado; máx. 14. Remove HTML/scripts. */
+export function limparNome(s) {
+  const n = String(s ?? '').replace(/[^A-Za-z0-9\u00C0-\u00FF _.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14).trim();
+  return n || 'Pastor';
+}
+
 export const pontuar = (e) => e.salvos * 10 + e.bonks * 5 + Math.floor(e.tempo);
 
 /** Insere o resultado no top 10; posicao é -1 quando não entrou. */

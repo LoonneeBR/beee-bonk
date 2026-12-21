@@ -1,0 +1,5 @@
+-- Ranking global do Bééé-Bonk. Projeto Supabase DEDICADO (não misturar com outros projetos).
+-- Cópia da migration "bonk_ranking_global" já aplicada. Para recriar: rode este arquivo num projeto novo.
+-- Segurança: RLS ligado sem políticas (acesso direto negado); tudo passa por funções SECURITY DEFINER que
+-- validam, sanitizam o nome e CALCULAM os pontos no servidor. Limites: 30 partidas/10 min por origem (hash de IP).
+-- Privacidade (LGPD): guarda apenas apelido sanitizado, pontuação e hash do IP (só para limitar abuso; apagado em 24 h).

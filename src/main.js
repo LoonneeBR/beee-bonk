@@ -6,7 +6,8 @@ import { criarUI } from './ui.js';
 import { iniciarEntrada, lerEntrada } from './input.js';
 import { ligarAudio, volume, balidoDaCapa } from './audio.js';
 import { carregar, salvar } from './storage.js';
-import { pontuar, inserirNoRank } from './logic.js';
+import { pontuar, inserirNoRank, limparNome } from './logic.js';
+import { iniciarPartidaOnline, enviarPontuacao, rankingGlobal } from './online.js';
 import { criarSobre } from './about.js';
 
 const $ = (s) => document.querySelector(s);
@@ -37,6 +38,7 @@ function enquadrar(dt, alvo) {
 const ui = criarUI();
 const dados = carregar();
 let jogo, rodando = false, voltarPara = 'menu', relogio = 0;
+let sessaoOnline = null; // id da partida no servidor (ranking global)
 let pendente = null, destaque; // resultado aguardando o nome para entrar no ranking
 const sobre = criarSobre($('#sobreCanvas'));
 const finalCena = criarSobre($('#finalCanvas'), { final: true });
@@ -75,6 +77,8 @@ function comecar() {
   lerEntrada();
   ui.pausado = false;
   jogo.reiniciar();
+  sessaoOnline = null;
+  iniciarPartidaOnline().then((id) => { sessaoOnline = typeof id === 'string' ? id : null; });
   emPartida(true);
   ui.avisar('Junte o rebanho!');
 }
@@ -88,9 +92,9 @@ function terminar(venceu = false) {
     return;
   }
   const pontos = pontuar(e);
-  const registro = { pontos, salvos: e.salvos, tempo: e.tempo };
+  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, tempo: e.tempo, territorio: Math.min(e.territorio, 2), dificuldade: dados.dificuldade === 'dificil' ? 'dificil' : 'normal' };
   const { posicao } = inserirNoRank(dados.rank, { ...registro, nome: '' });
-  pendente = posicao >= 0 ? registro : null; // só pede nome quem entra no top 10
+  pendente = posicao >= 0 || sessaoOnline ? registro : null; // pede o nome se entra no top 10 local ou se há ranking global
   $('#nomeBox').hidden = !pendente;
   $('#nomeRank').value = dados.nome || window.VibeJam?.getPlayer?.()?.name || '';
   emPartida(false);
@@ -99,9 +103,10 @@ function terminar(venceu = false) {
 }
 
 /** Grava o resultado pendente com o nome digitado (vazio vira "Pastor"). */
-function salvarPontos() {
+async function salvarPontos() {
   if (!pendente) return;
-  const nome = $('#nomeRank').value.trim().slice(0, 14) || 'Pastor';
+  const nome = limparNome($('#nomeRank').value); // mesma regra do servidor (que sanitiza de novo)
+  const enviado = pendente, sessao = sessaoOnline;
   const r = inserirNoRank(dados.rank, { ...pendente, nome });
   Object.assign(dados, { nome, rank: r.lista });
   salvar(dados);
@@ -109,6 +114,26 @@ function salvarPontos() {
   destaque = r.posicao;
   $('#nomeBox').hidden = true;
   $('#nomeOk').hidden = false;
+  $('#nomeOk').textContent = '✔ Salvo neste navegador';
+  if (sessao) {
+    sessaoOnline = null; // a sessão vale para um único envio
+    const res = await enviarPontuacao(sessao, { ...enviado, nome });
+    $('#nomeOk').textContent = res?.ok ? '✔ Salvo no ranking global!' : '✔ Salvo neste navegador (sem conexão com o ranking global)';
+  }
+}
+
+/** Abre o ranking: tenta o global; sem conexão mostra os recordes deste navegador. */
+async function abrirRank(destaqueLocal) {
+  ui.preencherRank([], undefined, 'Carregando...');
+  abrir('rank');
+  const lista = await rankingGlobal(20);
+  if (lista) {
+    ui.preencherRank(lista);
+    $('#rankNota').textContent = 'Ranking global — melhor resultado de cada jogador.';
+  } else {
+    ui.preencherRank(dados.rank, destaqueLocal);
+    $('#rankNota').textContent = 'Sem conexão: recordes guardados neste navegador.';
+  }
 }
 
 function pausar() {
@@ -154,7 +179,7 @@ function ligarMenus() {
   $('#btnMenu').onclick = () => { salvarPontos(); irAoMenu(); };
   $('#btnSalvarNome').onclick = salvarPontos;
   $('#nomeRank').onkeydown = (e) => { if (e.key === 'Enter') salvarPontos(); };
-  $('#btnOverRank').onclick = () => { salvarPontos(); ui.preencherRank(dados.rank, destaque); abrir('rank'); };
+  $('#btnOverRank').onclick = () => { salvarPontos().then(() => abrirRank(destaque)); };
   $('#btnFinalOk').onclick = mostrarPontuacao;
   $('#btnLojaSair').onclick = () => ui.fecharLoja();
   $('#btnAbout').onclick = () => abrir('about');
@@ -177,7 +202,7 @@ function ligarMenus() {
     $('#btnTelaCheia').onclick = telaCheia;
     document.addEventListener('fullscreenchange', () => { $('#btnTelaCheia').textContent = document.fullscreenElement ? '✕' : '⛶'; });
   }
-  $('#btnRank').onclick = () => { ui.preencherRank(dados.rank); abrir('rank'); };
+  $('#btnRank').onclick = () => abrirRank();
   $('#btnOptions').onclick = () => abrir('options');
   $('#btnPauseOptions').onclick = () => abrir('options');
   for (const b of document.querySelectorAll('.voltar')) b.onclick = () => ui.mostrar(voltarPara);

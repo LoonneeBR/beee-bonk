@@ -149,7 +149,7 @@ export function criarUI() {
       ui.pausado = false;
       ui.mostrar(null);
     },
-    preencherRank(lista, destaque) {
+    preencherRank(lista, destaque, vazio = 'Nenhuma partida ainda.') {
       const linhas = lista.map((r, i) => {
         const tr = document.createElement('tr');
         if (i === destaque) tr.className = 'novo';
@@ -157,7 +157,7 @@ export function criarUI() {
         return tr;
       });
       if (!linhas.length) {
-        const tr = document.createElement('tr'), td = el('td', 'Nenhuma partida ainda.');
+        const tr = document.createElement('tr'), td = el('td', vazio);
         td.colSpan = 5;
         tr.append(td);
         linhas.push(tr);

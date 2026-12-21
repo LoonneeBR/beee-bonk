@@ -92,3 +92,10 @@
 - Nível do mapa agora aparece em placa sobre a casa azul (ícone da casa + "Nv N"), no padrão da placa do curral. Exigência de nível nas placas de compra: ícone da casa + "Nv N" em vermelho. Ícone recortado em public/ui/casa.png. Visto no navegador (casa); placa vermelha vista antes do recorte do ícone.
 - Placa de nível alinhada exatamente sobre a casa (usa a posição real da casa exportada por world.js, sem deslocar em z) e sem ser coberta pelo telhado. Removido do HUD o chip de nível (agora só na casa).
 - Interface menor: escalas 0,65 / 0,85 / 1,05 (antes 0,8 / 1 / 1,25); padrão médio = 0,85. Visto no navegador (HUD e botões menores).
+
+## 2026-12-21 — Ranking global (Supabase)
+- Projeto Supabase **dedicado** `beee-bonk-ranking` (sa-east-1), separado do outro projeto do usuário. Um primeiro rascunho foi aplicado por engano no projeto antigo e removido na hora (só objetos `bonk_*`, vazios).
+- Segurança: tabelas sem acesso direto (RLS sem políticas); o cliente chama só 3 funções: `bonk_iniciar_partida`, `bonk_enviar_pontuacao`, `bonk_ranking_top`. O servidor sanitiza o nome (só letras/números/espaço/._-, máx. 14, sem HTML), calcula os pontos (cliente não envia pontos), exige sessão aberta no servidor, limita o tempo alegado ao tempo real decorrido e rejeita ovelhas/bonks por segundo implausíveis. Sessão vale para um envio. A tela renderiza com `textContent`.
+- Cliente: `src/online.js` (fetch, timeout 6 s); sem internet cai para o ranking local. `limparNome` em `logic.js` (+1 teste).
+- Testado: acesso direto à tabela negado; tempo falso rejeitado; reuso de sessão rejeitado; nome `<img onerror>` virou texto puro; fluxo completo no navegador (envio + leitura do top). Limite honesto: sem servidor autoritativo, um jogador técnico ainda pode mentir dentro dos limites plausíveis.
+- Pendente: `npm test` 17 passam; não testado em celular nem com muitas partidas simultâneas.

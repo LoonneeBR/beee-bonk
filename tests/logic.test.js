@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, pontuar, inserirNoRank } from '../src/logic.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, pontuar, inserirNoRank, limparNome } from '../src/logic.js';
 import { MAPA, MELHORIAS } from '../src/config.js';
 
 test('altura: água, grama e platô', () => {
@@ -151,4 +151,14 @@ test('modo difícil: mais inimigos, mais seguidos', () => {
   assert.ok(dificil.porOnda > normal.porOnda);
   assert.ok(dificil.intervalo < normal.intervalo);
   assert.ok(dificil.maxArqueiros >= normal.maxArqueiros);
+});
+
+test('nome do ranking: remove HTML/script, limita a 14 e nunca fica vazio', () => {
+  assert.equal(limparNome('<img src=x onerror=alert(1)>'), 'img srcx onerr');
+  assert.equal(limparNome('<script>alert(1)</script>'), 'scriptalert1sc');
+  assert.equal(limparNome('  João  da   Silva  '), 'João da Silva');
+  assert.equal(limparNome('a'.repeat(40)).length, 14);
+  assert.equal(limparNome('<>"\';{}'), 'Pastor');
+  assert.equal(limparNome(null), 'Pastor');
+  assert.equal(limparNome('Loonnee_01'), 'Loonnee_01');
 });
