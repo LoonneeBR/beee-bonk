@@ -312,3 +312,7 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 .barrinhas i { width: 12px; height: 16px; border: 2px solid var(--tinta); border-radius: 3px; background: #0002; }
 .barrinhas i.cheia { background: linear-gradient(#ffe27a, #f2a81d); }
 .carta .barrinhas { margin: 2px 0 0; }
+
+/* HUD: torre colorida do território (substitui o texto "Amarelo") */
+.chip #territorioImg { height: 36px; width: auto; margin: -8px 2px -8px 0; image-rendering: pixelated; vertical-align: middle; }
+@media (max-height: 520px), (max-width: 720px) { .chip #territorioImg { height: 26px; width: auto; margin: -6px 1px -6px 0; } }
