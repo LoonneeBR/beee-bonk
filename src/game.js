@@ -1,6 +1,6 @@
 // Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
 import * as THREE from 'three';
-import { CFG, CAMPANHA, MELHORIAS, MAPA } from './config.js';
+import { CFG, CAMPANHA, MELHORIAS, MAPA, ORIGEM } from './config.js';
 import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes } from './logic.js';
 import { Billboard, Rotulo, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
@@ -667,6 +667,12 @@ export function criarJogo(cena, ui, mundo) {
 
   // Placa em cima do curral: quantas ovelhas faltam para a próxima melhoria; "Cheio" quando tudo está no máximo
   const iconeOvelha = Object.assign(new Image(), { src: './ui/i_sheep.png' });
+  const iconeCasa = Object.assign(new Image(), { src: './ui/casa.png' });
+  // nível do mapa sobre a casa azul (mesma posição da casa em world.js: decorarBase)
+  const rotuloNivel = new Rotulo('', '#ffd23f');
+  rotuloNivel.mesh.scale.setScalar(1.35);
+  rotuloNivel.mesh.position.set(8.9 + ORIGEM, 3.4, 6.2 + ORIGEM + 1.3); // à frente da casa para o telhado não cobrir
+  cena.add(rotuloNivel.mesh);
   const rotuloCurral = new Rotulo('', '#ffd23f');
   rotuloCurral.mesh.scale.setScalar(1.35); // placa um pouco maior que as de compra
   cena.add(rotuloCurral.mesh);
@@ -678,6 +684,8 @@ export function criarJogo(cena, ui, mundo) {
     rotuloCurral.definir(cheio ? 'Cheio' : `${total - falta}/${total}`, cheio ? '#8dff9a' : '#ffd23f', cheio ? null : iconeOvelha);
     rotuloCurral.mesh.position.set(curral.x + curral.w / 2, 1.1, curral.z - 0.1);
     rotuloCurral.mesh.visible = true;
+    rotuloNivel.definir(`Nv ${estado.nivel}`, '#ffd23f', iconeCasa);
+    rotuloNivel.mesh.visible = true;
   }
 
   function entregarNoCurral(dt) {
@@ -798,7 +806,7 @@ export function criarJogo(cena, ui, mundo) {
       const tem = estado.moedas >= custo && !trancado;
       // expansão mostra só o preço (ou o nível exigido); torre/quartel mantêm o nome
       const nome = def.tipo === 'expansao' ? '' : `${def.nome} `;
-      p.rotulo.definir(trancado ? `${nome}Nv ${nivelReq}` : `${nome}${custo}`, trancado ? '#b9b9b9' : tem ? '#ffd23f' : '#ff7b6b', trancado ? null : iconeMoeda); // moeda ao lado do preço, como no curral
+      p.rotulo.definir(trancado ? `Nv ${nivelReq}` : `${nome}${custo}`, trancado ? '#ff4a3a' : tem ? '#ffd23f' : '#ff7b6b', trancado ? iconeCasa : iconeMoeda); // exigência: casa azul + nível em vermelho // moeda ao lado do preço, como no curral
       p.moeda.mesh.visible = false; // a moeda flutuante foi trocada pelo ícone na placa
       p.rotulo.mesh.visible = p.anel.visible = true;
       p.moeda.mesh.position.y = 0.45 + Math.sin(estado.tempo * 3) * 0.08;
@@ -1208,6 +1216,7 @@ export function criarJogo(cena, ui, mundo) {
   function passeio(dt) {
     for (const p of marcadores) p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false; // sem placas no menu
     rotuloCurral.mesh.visible = false;
+    rotuloNivel.mesh.visible = false;
     for (const o of ovelhas) {
       const andando = ovelhaSolta(o, dt, false);
       o.sprite.usar(andando ? 'sheep_move' : 'sheep_idle');

@@ -89,3 +89,4 @@
 - Placas de compra usam o ícone Icon_03 (moeda) em vez do saco G_Idle.
 - Placas de compra: moeda flutuante removida; a placa mostra o ícone da moeda ao lado do preço (como no curral). Visto no navegador.
 - HUD: o nível agora usa a casa azul (sprites/house.png) no lugar da torre do território.
+- Nível do mapa agora aparece em placa sobre a casa azul (ícone da casa + "Nv N"), no padrão da placa do curral. Exigência de nível nas placas de compra: ícone da casa + "Nv N" em vermelho. Ícone recortado em public/ui/casa.png. Visto no navegador (casa); placa vermelha vista antes do recorte do ícone.

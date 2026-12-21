@@ -140,9 +140,8 @@ export class Rotulo {
     g.strokeStyle = '#3b2a1f';
     let cx = 128;
     if (pronto) { // ícone + texto lado a lado, centralizados no conjunto
-      const lado = 46, larg = g.measureText(texto).width + lado + 6;
-      cx = 128 + (lado + 6) / 2 - larg / 2 + 0;
-      g.drawImage(icone, 128 - larg / 2, 34 - lado / 2, lado, lado);
+      const alto = 50, lado = alto * (icone.naturalWidth / icone.naturalHeight), larg = g.measureText(texto).width + lado + 6; // mantém a proporção do ícone
+      g.drawImage(icone, 128 - larg / 2, 34 - alto / 2, lado, alto);
       cx = 128 - larg / 2 + lado + 6 + g.measureText(texto).width / 2;
     }
     g.strokeText(texto, cx, 34);
