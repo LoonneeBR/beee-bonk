@@ -85,3 +85,5 @@
 - Atalhos: Ctrl+tecla (exceto R/zoom), menu de contexto, botão do meio, arrastar e seleção de texto bloqueados no jogo. Ctrl+W/T/N o navegador não permite bloquear.
 - Placas de expansão mostram só o saco de moedas (G_Idle) e o preço.
 - Animação de golpe sem ovelhas: o código já define pawn_hit (verificado por script), não encontrei falha; não confirmado visualmente.
+- Sem ovelhas, atacar agora dá uma martelada: empurra (sem dano) inimigos até 1,6 à frente. Verificado por script (empurrão ~1,3; vida intacta).
+- Placas de compra usam o ícone Icon_03 (moeda) em vez do saco G_Idle.

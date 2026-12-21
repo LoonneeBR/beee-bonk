@@ -284,13 +284,29 @@ export function criarJogo(cena, ui, mundo) {
     o.sprite.plano.rotation.z = 0;
   }
 
+  /** Sem ovelhas na fila o pastor ainda ataca: uma martelada que empurra (sem dano) quem estiver à frente. */
+  function marteladaSemOvelha() {
+    const lado = pastor.sprite.lado || 1;
+    som.bonk();
+    efeito('dust', pastor.x + lado * 0.7, pastor.y, pastor.z, 1);
+    for (const s of saqueadores) {
+      const dx = s.x - pastor.x, dz = s.z - pastor.z, d = Math.hypot(dx, dz);
+      if (d > 1.6 || dx * lado < -0.2 || Math.abs(s.y - pastor.y) > 1) continue;
+      golpear(s, dx / (d || 1), dz / (d || 1), 0.9, 0);
+    }
+    if (!estado.avisouSemOvelha) {
+      estado.avisouSemOvelha = true;
+      ui.avisar('Sem ovelhas: martelada! Recrute mais para arremessar.');
+    }
+  }
+
   function lancar(dir) {
     if (estado.recarga > 0) return;
     estado.recarga = CFG.recargaArremesso;
     pastor.golpe = 0;
     const ib = fila.findIndex((x) => x.bomba); // a ovelha-bomba sai primeiro
     const o = ib >= 0 ? fila.splice(ib, 1)[0] : fila.pop();
-    if (!o) return ui.avisar('Sem ovelhas! Recrute mais.');
+    if (!o) return marteladaSemOvelha();
     // mira automática no saqueador mais próximo (ou no chefe); sem alvo, vai para onde o pastor olha
     let alvo, menor = CFG.alcanceArremesso;
     for (const s of chefe ? [...saqueadores, chefe] : saqueadores) if (dist(s, pastor) < menor) { menor = dist(s, pastor); alvo = s; }
@@ -711,7 +727,7 @@ export function criarJogo(cena, ui, mundo) {
   /* ---------- pontos de compra, construções e loja ---------- */
 
   function criarMarcador(def) {
-    const moeda = new Billboard('gold', 0.8); // saco de moedas (G_Idle)
+    const moeda = new Billboard('gold', 0.7); // Icon_03
     const rotulo = new Rotulo(def.nome);
     const anel = new THREE.Mesh(
       new THREE.RingGeometry(0.7, 0.88, 28).rotateX(-Math.PI / 2),
