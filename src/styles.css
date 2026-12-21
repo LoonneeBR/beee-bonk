@@ -246,3 +246,14 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 .seg button { padding: 4px 12px; border: 3px solid var(--tinta); border-radius: 8px; background: #fff8; font: bold 14px var(--fonte); color: var(--tinta); cursor: var(--cursor); }
 .seg button[aria-pressed="true"] { background: #3d8f99; color: var(--claro); text-shadow: 0 1px 0 var(--tinta); }
 .tela > * { max-width: calc(96vw / var(--ui)); } /* com zoom, 94vw viraria mais que a tela */
+
+/* ESCOLHA DE DIFICULDADE (antes do tutorial): dois cartões grandes lado a lado; em tela estreita, empilhados */
+.pergunta { margin: 0; font-weight: bold; font-size: 18px; }
+#escolhas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espaco); width: 100%; }
+.escolha { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px; border: 4px solid var(--tinta); border-radius: 12px; background: #fff8; font-family: var(--fonte); color: var(--tinta); text-align: center; cursor: var(--cursor); }
+.escolha img { width: 44px; height: 44px; object-fit: contain; }
+.escolha b { font-size: 22px; }
+.escolha span { font-size: 13px; }
+.escolha:hover, .escolha:focus-visible { background: #fff; border-color: #3d8f99; transform: translateY(-2px); }
+.escolha[data-v="dificil"]:hover, .escolha[data-v="dificil"]:focus-visible { border-color: #e0453a; }
+@media (max-width: 520px) { #escolhas { grid-template-columns: 1fr; } .escolha { flex-direction: row; text-align: left; flex-wrap: wrap; } .escolha span { flex-basis: 100%; } }

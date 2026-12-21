@@ -3,7 +3,7 @@ import { sortearMelhorias } from './logic.js';
 
 const $ = (s) => document.querySelector(s);
 const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
-const TELAS = ['capa', 'menu', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
+const TELAS = ['capa', 'menu', 'dificuldade', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
 const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 function el(tag, texto) {

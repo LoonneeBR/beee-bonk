@@ -142,7 +142,13 @@ function ligarMenus() {
   };
   $('#capa').onclick = entrar;
   addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') entrar(); });
-  $('#btnStart').onclick = () => ui.mostrar('tutorial'); // 3 cartões, depois OK começa
+  $('#btnStart').onclick = () => abrir('dificuldade');
+  for (const b of document.querySelectorAll('#escolhas .escolha')) {
+    b.onclick = () => { // reaproveita o segmento das Opções: salva, aplica e marca
+      document.querySelector(`#segDificuldade [data-v=${b.dataset.v}]`).click();
+      ui.mostrar('tutorial');
+    };
+  } // 3 cartões, depois OK começa
   $('#btnOk').onclick = comecar;
   $('#btnAgain').onclick = () => { salvarPontos(); comecar(); };
   $('#btnMenu').onclick = () => { salvarPontos(); irAoMenu(); };
@@ -208,7 +214,7 @@ function ligarMenus() {
     if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP') || e.target.type === 'text') return;
     if (ui.tela === 'loja') ui.fecharLoja();
     else if (ui.tela === 'pause') continuar();
-    else if (['options', 'rank', 'about', 'tutorial'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' ? 'menu' : voltarPara);
+    else if (['options', 'rank', 'about', 'tutorial', 'dificuldade'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' || ui.tela === 'dificuldade' ? 'menu' : voltarPara);
     else if (!['upgrade', 'over', 'menu', 'final'].includes(ui.tela)) pausar();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
