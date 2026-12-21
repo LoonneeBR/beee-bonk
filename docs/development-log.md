@@ -90,3 +90,4 @@
 - Placas de compra: moeda flutuante removida; a placa mostra o ícone da moeda ao lado do preço (como no curral). Visto no navegador.
 - HUD: o nível agora usa a casa azul (sprites/house.png) no lugar da torre do território.
 - Nível do mapa agora aparece em placa sobre a casa azul (ícone da casa + "Nv N"), no padrão da placa do curral. Exigência de nível nas placas de compra: ícone da casa + "Nv N" em vermelho. Ícone recortado em public/ui/casa.png. Visto no navegador (casa); placa vermelha vista antes do recorte do ícone.
+- Placa de nível alinhada exatamente sobre a casa (usa a posição real da casa exportada por world.js, sem deslocar em z) e sem ser coberta pelo telhado. Removido do HUD o chip de nível (agora só na casa).

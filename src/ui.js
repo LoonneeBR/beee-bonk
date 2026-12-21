@@ -54,7 +54,6 @@ export function criarUI() {
       $('#flock').textContent = rebanho;
       $('#bonks').textContent = e.bonks;
       $('#moedas').textContent = e.moedas;
-      $('#territorio').textContent = `Nv ${e.nivel}`;
     },
     /** Vinheta vermelha sutil nas laterais quando o pastor leva dano. */
     flashDano() {

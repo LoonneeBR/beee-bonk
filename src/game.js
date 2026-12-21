@@ -1,6 +1,6 @@
 // Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
 import * as THREE from 'three';
-import { CFG, CAMPANHA, MELHORIAS, MAPA, ORIGEM } from './config.js';
+import { CFG, CAMPANHA, MELHORIAS, MAPA } from './config.js';
 import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes } from './logic.js';
 import { Billboard, Rotulo, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
@@ -671,7 +671,11 @@ export function criarJogo(cena, ui, mundo) {
   // nível do mapa sobre a casa azul (mesma posição da casa em world.js: decorarBase)
   const rotuloNivel = new Rotulo('', '#ffd23f');
   rotuloNivel.mesh.scale.setScalar(1.35);
-  rotuloNivel.mesh.position.set(8.9 + ORIGEM, 3.4, 6.2 + ORIGEM + 1.3); // à frente da casa para o telhado não cobrir
+  // exatamente sobre a casa (mesmo x/z): o desalinhamento vinha de deslocar a placa em z (perspectiva)
+  rotuloNivel.mesh.position.set(mundo.casa.x, 3.3, mundo.casa.z);
+  rotuloNivel.plano.material.depthTest = false; // o telhado não cobre a placa
+  rotuloNivel.mesh.renderOrder = 10;
+  rotuloNivel.plano.renderOrder = 10;
   cena.add(rotuloNivel.mesh);
   const rotuloCurral = new Rotulo('', '#ffd23f');
   rotuloCurral.mesh.scale.setScalar(1.35); // placa um pouco maior que as de compra

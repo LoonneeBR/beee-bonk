@@ -113,6 +113,7 @@ export function criarMundo(cena, folhaTiles) {
     s.position.set(x, y + 0.02, z);
     cena.add(b.mesh, s);
     (decor[grupo] ??= []).push({ b, s });
+    return { x, z }; // posição final (pode ter sido empurrada para longe de um paredão)
   };
   function limparDecor(grupo) {
     for (const { b, s } of decor[grupo] ?? []) {
@@ -127,8 +128,9 @@ export function criarMundo(cena, folhaTiles) {
       .forEach(([x, z]) => por('base', 'tree', x + O, z + O, 0.85));
     [[6.3, 10.4], [15.2, 4.3], [20.2, 7.6], [9.4, 13.4]].forEach(([x, z]) => por('base', 'bush', x + O, z + O, 0.8));
     [[13.6, 3.2], [3.2, 11.5], [22.4, 8.9]].forEach(([x, z]) => por('base', 'rock', x + O, z + O, 1));
-    por('base', 'house', 8.9 + O, 6.2 + O, 0.9);
+    casa = por('base', 'house', 8.9 + O, 6.2 + O, 0.9);
   }
+  let casa;
   decorarBase();
 
   // árvores e arbustos que nascem junto com cada região comprada
@@ -156,5 +158,5 @@ export function criarMundo(cena, folhaTiles) {
     reconstruir();
   }
 
-  return { ajustarCurral, abrir, fechar };
+  return { ajustarCurral, abrir, fechar, casa };
 }
