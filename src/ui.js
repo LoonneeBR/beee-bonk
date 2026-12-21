@@ -54,8 +54,6 @@ export function criarUI() {
       $('#flock').textContent = rebanho;
       $('#bonks').textContent = e.bonks;
       $('#moedas').textContent = e.moedas;
-      $('#territorioImg').src = `./ui/torre_${Math.min(e.territorio, 2)}.png`; // torre na cor do território
-      $('#territorioImg').alt = TERRITORIOS[e.territorio] ?? '';
       $('#territorio').textContent = `Nv ${e.nivel}`;
     },
     /** Vinheta vermelha sutil nas laterais quando o pastor leva dano. */

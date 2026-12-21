@@ -88,3 +88,4 @@
 - Sem ovelhas, atacar agora dá uma martelada: empurra (sem dano) inimigos até 1,6 à frente. Verificado por script (empurrão ~1,3; vida intacta).
 - Placas de compra usam o ícone Icon_03 (moeda) em vez do saco G_Idle.
 - Placas de compra: moeda flutuante removida; a placa mostra o ícone da moeda ao lado do preço (como no curral). Visto no navegador.
+- HUD: o nível agora usa a casa azul (sprites/house.png) no lugar da torre do território.
