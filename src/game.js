@@ -711,7 +711,7 @@ export function criarJogo(cena, ui, mundo) {
   /* ---------- pontos de compra, construções e loja ---------- */
 
   function criarMarcador(def) {
-    const moeda = new Billboard('coin', 0.7);
+    const moeda = new Billboard('gold', 0.8); // saco de moedas (G_Idle)
     const rotulo = new Rotulo(def.nome);
     const anel = new THREE.Mesh(
       new THREE.RingGeometry(0.7, 0.88, 28).rotateX(-Math.PI / 2),
@@ -778,7 +778,9 @@ export function criarJogo(cena, ui, mundo) {
       const nivelReq = def.tipo === 'expansao' ? nivelExigido(estado.expansoes, estado.territorio) : 0;
       const trancado = estado.nivel < nivelReq;
       const tem = estado.moedas >= custo && !trancado;
-      p.rotulo.definir(trancado ? `${def.nome} Nv ${nivelReq}` : `${def.nome} ${custo}`, trancado ? '#b9b9b9' : tem ? '#ffd23f' : '#ff7b6b');
+      // expansão mostra só o preço (ou o nível exigido); torre/quartel mantêm o nome
+      const nome = def.tipo === 'expansao' ? '' : `${def.nome} `;
+      p.rotulo.definir(trancado ? `${nome}Nv ${nivelReq}` : `${nome}${custo}`, trancado ? '#b9b9b9' : tem ? '#ffd23f' : '#ff7b6b');
       p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = true;
       p.moeda.mesh.position.y = 0.45 + Math.sin(estado.tempo * 3) * 0.08;
       p.moeda.animar(0, 1);
@@ -958,7 +960,7 @@ export function criarJogo(cena, ui, mundo) {
     if (!construcoes.some((c) => (c.tipo === 'mosteiro' || c.tipo === 'comerciante') && dist(c, pastor) < 2.6)) estado.lojaTrava = false;
     if (alvo && !estado.loja && !estado.lojaTrava && pastor.y < 0.5) {
       estado.loja = true;
-      if (alvo.tipo === 'mosteiro') ui.abrirLoja({ titulo: 'Monge', itens: itensMonge, comprar: receberBencao, fechar: fecharLoja });
+      if (alvo.tipo === 'mosteiro') ui.abrirLoja({ titulo: 'ESCOLHA UMA BÊNÇÃO', itens: itensMonge, comprar: receberBencao, fechar: fecharLoja });
       else ui.abrirLoja({ titulo: 'Comerciante', itens: itensLoja, comprar: comprarLoja, fechar: fecharLoja, moedas: () => estado.moedas });
     }
   }

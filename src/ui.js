@@ -52,7 +52,6 @@ export function criarUI() {
       $('#barra').setAttribute('aria-valuenow', vida);
       $('#barraTexto').textContent = `${vida} / ${e.vidaMax}`;
       $('#flock').textContent = rebanho;
-      $('#saved').textContent = `${e.salvos}/${e.meta}`;
       $('#bonks').textContent = e.bonks;
       $('#moedas').textContent = e.moedas;
       $('#territorioImg').src = `./ui/torre_${Math.min(e.territorio, 2)}.png`; // torre na cor do território
@@ -123,6 +122,7 @@ export function criarUI() {
     abrirLoja(api) {
       lojaApi = api;
       $('#lojaTitulo').textContent = api.titulo;
+      $('#loja').classList.toggle('monge', !api.moedas); // monge: título grande e 3 cards lado a lado
       $('#lojaMoedas').hidden = !api.moedas;
       const montar = () => {
         if (api.moedas) $('#lojaMoedas').textContent = `Suas moedas: ${api.moedas()}`;

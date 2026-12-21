@@ -78,3 +78,10 @@
 - HUD: o texto "Amarelo · Nv N" virou a torre na cor do território + "Nv N" (public/ui/torre_0..2.png, do pacote Tiny Swords). Visto no navegador (torre vermelha, Nv 3).
 - Fim de jogo: trajeto usa a torre de cada cor (amarela, vermelha, preta); as não alcançadas ficam esmaecidas.
 - Árvores coladas embaixo de paredões tinham o tronco "engolido" pelo penhasco (sprite inclinado para trás): `por()` em world.js agora empurra árvores/arbustos para o sul até haver folga ao norte. Visto no navegador em duas regiões; não varri todos os 8 terrenos.
+
+## 2026-12-21 — Rodada 5
+- HUD sem o contador do curral (já aparece no próprio curral).
+- Monge: título grande "ESCOLHA UMA BÊNÇÃO" e 3 cards lado a lado. Comerciante: cards em grade, sem rolagem (visto em desktop e 760x340).
+- Atalhos: Ctrl+tecla (exceto R/zoom), menu de contexto, botão do meio, arrastar e seleção de texto bloqueados no jogo. Ctrl+W/T/N o navegador não permite bloquear.
+- Placas de expansão mostram só o saco de moedas (G_Idle) e o preço.
+- Animação de golpe sem ovelhas: o código já define pawn_hit (verificado por script), não encontrei falha; não confirmado visualmente.

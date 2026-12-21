@@ -323,3 +323,38 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 #trajeto .no:nth-child(3) .torre { background-image: url(/ui/torre_2.png); }
 #trajeto .torre { filter: opacity(.55); }
 #trajeto .feito .torre, #trajeto .aqui .torre { filter: none; }
+
+/* LOJAS EM GRADE (sem rolagem): monge = 3 cards lado a lado; comerciante = cards compactos */
+#loja .painel { max-width: min(96vw, 720px); }
+#lojaItens { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; overflow: visible; scroll-snap-type: none; padding: 0; width: 100%; }
+#loja .carta { width: auto; padding: 6px 4px; gap: 2px; }
+#loja .carta img { width: 32px; height: 32px; }
+#loja .carta b { font-size: 14px; }
+#loja .carta small { font-size: 11px; line-height: 1.15; }
+#loja.monge #lojaTitulo { font-size: 34px; }
+#loja.monge #lojaItens { grid-template-columns: repeat(3, 1fr); }
+#loja.monge .carta { padding: 12px 8px; gap: 6px; }
+#loja.monge .carta img { width: 52px; height: 52px; }
+#loja.monge .carta b { font-size: 17px; }
+#loja.monge .carta small { font-size: 13px; }
+@media (max-width: 520px) { #loja.monge #lojaItens { grid-template-columns: 1fr; } #loja.monge #lojaTitulo { font-size: 24px; } }
+@media (max-height: 520px) { #lojaItens { grid-template-columns: repeat(4, 1fr); } #loja .carta small { display: none; } #loja.monge #lojaItens { grid-template-columns: repeat(3, 1fr); } #loja.monge .carta small { display: block; } }
+/* sem seleção de texto fora dos campos (clicar e arrastar atrapalhava a partida) */
+body { user-select: none; -webkit-user-select: none; }
+input { user-select: text; -webkit-user-select: text; }
+/* celular deitado: loja ultra compacta para caber sem rolar */
+@media (max-height: 520px) {
+  #loja .painel { width: 94vw; max-width: 94vw; padding: 6px 10px; gap: 4px; }
+  #loja #lojaMoedas { margin: 0; font-size: 13px; }
+  #loja #lojaTitulo { font-size: 20px; }
+  #lojaItens { gap: 4px; }
+  #loja .carta { padding: 3px 2px; gap: 0; }
+  #loja .carta img { width: 22px; height: 22px; }
+  #loja .carta b { font-size: 12px; line-height: 1.1; }
+  #loja .carta strong { font-size: 11px; padding: 0 6px; white-space: nowrap; margin-top: 1px; }
+  #loja .barrinhas i { width: 9px; height: 11px; }
+  #loja #btnLojaSair { padding-top: 0; padding-bottom: 4px; min-height: 0; height: 32px; font-size: 15px; }
+  #loja .painel { margin-bottom: 0; }
+  #loja.monge #lojaTitulo { font-size: 22px; }
+  #loja.monge .carta img { width: 30px; height: 30px; }
+}

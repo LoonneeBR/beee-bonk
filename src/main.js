@@ -167,8 +167,6 @@ function ligarMenus() {
   $('#btnQuit').onclick = irAoMenu;
   $('#btnResume').onclick = continuar;
   $('#btnPause').onclick = pausar;
-  $('#lojaPrev').onclick = () => $('#lojaItens').scrollBy({ left: -190, behavior: 'smooth' });
-  $('#lojaNext').onclick = () => $('#lojaItens').scrollBy({ left: 190, behavior: 'smooth' });
 
   /* TELA CHEIA: botão ⛶ e entrada automática no 1º toque em aparelhos de toque (precisa de gesto do usuário).
      Não existe no iPhone/Safari: lá o botão fica escondido. */
@@ -231,6 +229,7 @@ async function iniciar() {
       ...['y', 'r', 'k'].flatMap((c) => ['raider_idle', 'raider_run', 'raider_attack', 'raider_attack2', 'archer_idle', 'archer_run', 'archer_shoot'].map((n) => `${n}_${c}`))]
       .map((n) => carregarFolha(n)),
     carregarFolha('coin', 64),
+    carregarFolha('gold', 128),
     carregarFolha('tower', 128),
     carregarFolha('barracks', 192),
     carregarFolha('monastery', 192),

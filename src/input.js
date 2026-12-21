@@ -6,6 +6,8 @@ let pediuPulo = false, pediuLance = false, pediuDash = false, pediuImpacto = fal
 export function iniciarEntrada(canvas) {
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return; // digitando o nome ou ajustando volume
+    // atalhos do navegador atrapalham a partida (Ctrl+S salvar, Ctrl+P imprimir...). Ctrl+W/T/N o navegador não deixa bloquear.
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !['KeyR', 'Equal', 'Minus', 'Digit0'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (e.repeat) return;
     teclas.add(e.code);
@@ -14,6 +16,11 @@ export function iniciarEntrada(canvas) {
     if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') pediuImpacto = true;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') pediuDash = true;
   });
+  // botão do meio (rolagem automática), menu de contexto, arrastar e selecionar texto não servem no jogo
+  addEventListener('contextmenu', (e) => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+  addEventListener('dragstart', (e) => e.preventDefault());
+  addEventListener('auxclick', (e) => e.preventDefault());
+  addEventListener('mousedown', (e) => { if (e.button !== 0 && e.target.tagName !== 'INPUT') e.preventDefault(); });
   addEventListener('keyup', (e) => teclas.delete(e.code));
   addEventListener('blur', () => teclas.clear());
   canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') pediuLance = true; });
