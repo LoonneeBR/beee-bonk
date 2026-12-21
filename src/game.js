@@ -726,6 +726,7 @@ export function criarJogo(cena, ui, mundo) {
 
   /* ---------- pontos de compra, construções e loja ---------- */
 
+  const iconeMoeda = Object.assign(new Image(), { src: './ui/i_coin.png' });
   function criarMarcador(def) {
     const moeda = new Billboard('gold', 0.7); // Icon_03
     const rotulo = new Rotulo(def.nome);
@@ -734,7 +735,8 @@ export function criarJogo(cena, ui, mundo) {
       new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.7, depthWrite: false }),
     );
     moeda.mesh.position.set(def.x, 0.45, def.z);
-    rotulo.mesh.position.set(def.x, 1.55, def.z);
+    rotulo.mesh.position.set(def.x, 1.05, def.z);
+    rotulo.mesh.scale.setScalar(1.3); // mesmo porte da placa do curral
     anel.position.set(def.x, 0.04, def.z);
     cena.add(moeda.mesh, rotulo.mesh, anel);
     return { def, moeda, rotulo, anel, espera: 0, avisou: false };
@@ -796,8 +798,9 @@ export function criarJogo(cena, ui, mundo) {
       const tem = estado.moedas >= custo && !trancado;
       // expansão mostra só o preço (ou o nível exigido); torre/quartel mantêm o nome
       const nome = def.tipo === 'expansao' ? '' : `${def.nome} `;
-      p.rotulo.definir(trancado ? `${nome}Nv ${nivelReq}` : `${nome}${custo}`, trancado ? '#b9b9b9' : tem ? '#ffd23f' : '#ff7b6b');
-      p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = true;
+      p.rotulo.definir(trancado ? `${nome}Nv ${nivelReq}` : `${nome}${custo}`, trancado ? '#b9b9b9' : tem ? '#ffd23f' : '#ff7b6b', trancado ? null : iconeMoeda); // moeda ao lado do preço, como no curral
+      p.moeda.mesh.visible = false; // a moeda flutuante foi trocada pelo ícone na placa
+      p.rotulo.mesh.visible = p.anel.visible = true;
       p.moeda.mesh.position.y = 0.45 + Math.sin(estado.tempo * 3) * 0.08;
       p.moeda.animar(0, 1);
       if (dist(p.def, pastor) < 0.9 && pastor.y < 0.5) {
@@ -809,7 +812,7 @@ export function criarJogo(cena, ui, mundo) {
           }
           if (!p.avisou) {
             p.avisou = true;
-            ui.avisar(trancado ? `Precisa do nível ${nivelReq}: leve ovelhas ao curral!` : `Faltam ${custo - estado.moedas} moedas`);
+            ui.avisar(trancado ? `Precisa do nível ${nivelReq}: leve ovelhas ao curral!` : `Falta${custo - estado.moedas > 1 ? "m" : ""} ${custo - estado.moedas} moeda${custo - estado.moedas > 1 ? "s" : ""}`);
           }
         }
       } else {
