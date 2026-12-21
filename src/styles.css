@@ -316,3 +316,10 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 /* HUD: torre colorida do território (substitui o texto "Amarelo") */
 .chip #territorioImg { height: 36px; width: auto; margin: -8px 2px -8px 0; image-rendering: pixelated; vertical-align: middle; }
 @media (max-height: 520px), (max-width: 720px) { .chip #territorioImg { height: 26px; width: auto; margin: -6px 1px -6px 0; } }
+
+/* TRAJETO DO FIM DE JOGO: cada território com a sua torre colorida (ainda não alcançadas ficam esmaecidas) */
+#trajeto .no:nth-child(1) .torre { background-image: url(/ui/torre_0.png); }
+#trajeto .no:nth-child(2) .torre { background-image: url(/ui/torre_1.png); }
+#trajeto .no:nth-child(3) .torre { background-image: url(/ui/torre_2.png); }
+#trajeto .torre { filter: opacity(.55); }
+#trajeto .feito .torre, #trajeto .aqui .torre { filter: none; }

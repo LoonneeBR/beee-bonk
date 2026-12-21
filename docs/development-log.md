@@ -76,3 +76,4 @@
 - Placa do curral agora mostra ovelha + "n/total" (ex.: 2/4) em vez de "Faltam N"; "Cheio" continua quando tudo está no máximo. Visto no navegador (2/4 com ícone).
 
 - HUD: o texto "Amarelo · Nv N" virou a torre na cor do território + "Nv N" (public/ui/torre_0..2.png, do pacote Tiny Swords). Visto no navegador (torre vermelha, Nv 3).
+- Fim de jogo: trajeto usa a torre de cada cor (amarela, vermelha, preta); as não alcançadas ficam esmaecidas.
