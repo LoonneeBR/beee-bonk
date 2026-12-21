@@ -99,3 +99,9 @@
 - Cliente: `src/online.js` (fetch, timeout 6 s); sem internet cai para o ranking local. `limparNome` em `logic.js` (+1 teste).
 - Testado: acesso direto à tabela negado; tempo falso rejeitado; reuso de sessão rejeitado; nome `<img onerror>` virou texto puro; fluxo completo no navegador (envio + leitura do top). Limite honesto: sem servidor autoritativo, um jogador técnico ainda pode mentir dentro dos limites plausíveis.
 - Pendente: `npm test` 17 passam; não testado em celular nem com muitas partidas simultâneas.
+
+## 2026-12-21 — Ranking global por conta VibeJam
+- Escrita no ranking só com login VibeJam: o jogo manda o token do SDK à Edge Function `bonk-ranking` (fonte em `docs/supabase/functions/bonk-ranking/index.ts`), que pergunta ao VibeJam (`/api/sdk/me`) quem é o dono e usa `vibejam:<handle>` como identidade. O nome do ranking vem do perfil, sanitizado no servidor. As funções de escrita só aceitam a `service_role`.
+- Regra: uma entrada por conta; só substitui se a pontuação for maior. Coluna `banido` para moderação manual.
+- Testado de verdade: token falso → 401; chamada direta das funções de escrita com a chave pública → "permission denied"; leitura do top pública funciona; no banco: 46 → 16 (não substitui) → 141 (substitui), outra conta e reuso de sessão rejeitados. 17 testes e build OK.
+- NÃO testado: caminho com login VibeJam real (precisa de uma conta logada) e se `/api/sdk/me` é aceito vindo do servidor. Se falhar, a função devolve 401 e o jogo cai para o ranking local.

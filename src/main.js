@@ -7,7 +7,7 @@ import { iniciarEntrada, lerEntrada } from './input.js';
 import { ligarAudio, volume, balidoDaCapa } from './audio.js';
 import { carregar, salvar } from './storage.js';
 import { pontuar, inserirNoRank, limparNome } from './logic.js';
-import { iniciarPartidaOnline, enviarPontuacao, rankingGlobal } from './online.js';
+import { iniciarPartidaOnline, enviarPontuacao, rankingGlobal, logadoNoVibeJam } from './online.js';
 import { criarSobre } from './about.js';
 
 const $ = (s) => document.querySelector(s);
@@ -118,7 +118,11 @@ async function salvarPontos() {
   if (sessao) {
     sessaoOnline = null; // a sessão vale para um único envio
     const res = await enviarPontuacao(sessao, { ...enviado, nome });
-    $('#nomeOk').textContent = res?.ok ? '✔ Salvo no ranking global!' : '✔ Salvo neste navegador (sem conexão com o ranking global)';
+    $('#nomeOk').textContent = res?.ok
+      ? (res.novoRecorde ? '✔ Novo recorde no ranking global!' : '✔ Salvo (seu recorde global é maior)')
+      : '✔ Salvo neste navegador (não foi possível enviar ao ranking global)';
+  } else {
+    $('#nomeOk').textContent = '✔ Salvo neste navegador. Entre com a conta VibeJam para entrar no ranking global.';
   }
 }
 
@@ -129,7 +133,7 @@ async function abrirRank(destaqueLocal) {
   const lista = await rankingGlobal(20);
   if (lista) {
     ui.preencherRank(lista);
-    $('#rankNota').textContent = 'Ranking global — melhor resultado de cada jogador.';
+    $('#rankNota').textContent = 'Ranking global — um resultado por conta VibeJam' + (logadoNoVibeJam() ? '.' : ' (entre com VibeJam para participar).');
   } else {
     ui.preencherRank(dados.rank, destaqueLocal);
     $('#rankNota').textContent = 'Sem conexão: recordes guardados neste navegador.';
