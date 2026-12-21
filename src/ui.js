@@ -6,6 +6,15 @@ const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
 const TELAS = ['capa', 'menu', 'dificuldade', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
 const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
+/** Nível das melhorias em barrinhas: cheias = nível atual, vazias = o que falta até o máximo. */
+function barrinhas(nivel, max) {
+  const e = document.createElement('span');
+  e.className = 'barrinhas';
+  e.setAttribute('aria-label', `Nível ${nivel} de ${max}`);
+  for (let i = 0; i < max; i++) e.append(Object.assign(document.createElement('i'), { className: i < nivel ? 'cheia' : '' }));
+  return e;
+}
+
 function el(tag, texto) {
   const e = document.createElement(tag);
   e.textContent = texto; // textContent: o nome digitado nunca vira HTML
@@ -48,6 +57,13 @@ export function criarUI() {
       $('#moedas').textContent = e.moedas;
       $('#territorio').textContent = `${TERRITORIOS[e.territorio] ?? ''} · Nv ${e.nivel}`;
     },
+    /** Vinheta vermelha sutil nas laterais quando o pastor leva dano. */
+    flashDano() {
+      const d = $('#dano');
+      d.classList.remove('flash');
+      void d.offsetWidth; // reinicia a animação
+      d.classList.add('flash');
+    },
     avisar(texto) {
       $('#toast').textContent = texto;
       clearTimeout(avisoFim);
@@ -65,7 +81,7 @@ export function criarUI() {
         img.src = `./ui/${m.icone}.png`;
         img.alt = '';
         meio.append(el('small', m.desc));
-        b.append(img, meio, el('em', `Nv ${nivel}/${m.max + bonus}`)); // nível atual (começa em 0)
+        b.append(img, meio, barrinhas(nivel, m.max + bonus)); // nível atual (começa em 0)
         b.onclick = () => {
           aplicar(m.id);
           ui.mostrar(null);
@@ -118,7 +134,7 @@ export function criarUI() {
           img.src = `./ui/${i.icone}.png`;
           img.alt = '';
           meio.append(el('small', i.desc));
-          b.append(img, meio, el('em', i.custo === 0 ? 'Bênção' : (i.max ? `Nv ${i.nivel}/${i.max}` : '')), el('strong', i.custo === 0 ? 'Grátis' : `${i.custo} moedas`));
+          b.append(img, meio, i.custo === 0 ? el('em', 'Bênção') : (i.max ? barrinhas(i.nivel, i.max) : el('em', '')), el('strong', i.custo === 0 ? 'Grátis' : `${i.custo} moedas`));
           b.onclick = () => { api.comprar(i.id); montar(); };
           return b;
         }));

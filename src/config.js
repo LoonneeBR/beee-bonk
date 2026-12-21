@@ -36,7 +36,8 @@ export const MELHORIAS = [
   { id: 'quique', nome: 'Lã elástica', desc: 'A ovelha quica em mais um inimigo', max: 3, icone: 'i_sheep' },
   { id: 'cabeca', nome: 'Cabeça dura', desc: 'Bonks empurram mais longe', max: 3, icone: 'i_hammer' },
   { id: 'mola', nome: 'Perna de mola', desc: 'Pulos mais altos', max: 2, icone: 'i_up' },
-  { id: 'curral', nome: 'Curral maior', desc: 'Curral aumenta e recebe mais rápido', max: 3, icone: 'i_coin' },
+  { id: 'curral', nome: 'Curral maior', desc: 'Curral aumenta e recebe mais rápido', max: 3, icone: 'i_shield' },
+  { id: 'ima', nome: 'Ímã de moedas', desc: 'Atrai as moedas de mais longe', max: 3, icone: 'i_coin' },
   { id: 'coracao', nome: 'Ensopado', desc: '+1 de vida máxima e recupera 1', max: 2, icone: 'i_meat' },
 ];
 

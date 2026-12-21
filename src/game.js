@@ -142,9 +142,9 @@ export function criarJogo(cena, ui, mundo) {
         m.vz *= 0.7;
       }
       const d = dist(m, pastor);
-      if (m.idade > 0.5 && d < 2.4) { // ímã: a moeda voa até o pastor
-        m.x += ((pastor.x - m.x) / (d || 1)) * 7 * dt;
-        m.z += ((pastor.z - m.z) / (d || 1)) * 7 * dt;
+      if (m.idade > 0.5 && d < 2.4 * mods.ima) { // ímã: a moeda voa até o pastor (alcance cresce com a melhoria)
+        m.x += ((pastor.x - m.x) / (d || 1)) * 7 * mods.ima * dt;
+        m.z += ((pastor.z - m.z) / (d || 1)) * 7 * mods.ima * dt;
       }
       if (m.idade > 0.3 && d < 0.8 && Math.abs(pastor.y + 0.3 - m.y) < 1.3) {
         estado.moedas++;
@@ -236,7 +236,7 @@ export function criarJogo(cena, ui, mundo) {
     limparMundo();
     if (pastor) remover(pastor);
     mundo.fechar();
-    mods = { velocidade: 1, quiques: CFG.quiquesBase, forca: 1, pulo: 1, curral: 1 };
+    mods = { velocidade: 1, quiques: CFG.quiquesBase, forca: 1, pulo: 1, curral: 1, ima: 1 };
     curral = curralNo(0);
     mundo.ajustarCurral(curral);
     estado = {
@@ -332,6 +332,7 @@ export function criarJogo(cena, ui, mundo) {
     estado.vidas--;
     estado.invencivel = CFG.invencivel;
     som.dano();
+    ui.flashDano();
     ui.avisar('Ai! O rebanho se assustou!');
     // metade da fila se espalha
     for (const o of fila.splice(Math.floor(fila.length / 2))) soltar(o, acaso(-4, 4), acaso(-4, 4));
@@ -689,6 +690,7 @@ export function criarJogo(cena, ui, mundo) {
     if (id === 'quique') mods.quiques += 1;
     if (id === 'cabeca') mods.forca *= 1.2;
     if (id === 'mola') mods.pulo *= 1.1;
+    if (id === 'ima') mods.ima += 0.6; // alcance 2,4 → 4,2 → 6,0 → 7,9
     if (id === 'curral') {
       mods.curral *= 1.3;
       curral = curralNo(nivel);

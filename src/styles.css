@@ -300,3 +300,15 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 #over #pontosGrande { font-size: 50px; }
 @media (max-width: 520px) and (min-height: 521px) { #over .painel { gap: 8px; } #over #pontosGrande { font-size: 54px; } }
 @media (max-height: 520px) { #over #pontosGrande { font-size: 40px; } #trajeto .no { padding-top: 28px; } #trajeto .no::after { top: 58px; } #trajeto .torre { height: 44px; width: 24px; } #trajetoPastor { width: 30px; } #over .botao, #over .botao.grande { width: auto; } #over .par .botao, #over #btnAgain { width: 100%; } }
+
+/* DANO: vinheta vermelha sutil nas laterais (cor e intensidade: altere o box-shadow) */
+#dano { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 5; box-shadow: inset 0 0 90px 22px rgba(220, 30, 30, .55); }
+#dano.flash { animation: danoFlash .7s ease-out; }
+@keyframes danoFlash { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #dano.flash { animation-duration: .3s; } }
+
+/* NÍVEL DAS MELHORIAS: barrinhas (cheia = comprada). Altere cores aqui */
+.barrinhas { display: inline-flex; gap: 3px; align-items: center; margin-left: auto; }
+.barrinhas i { width: 12px; height: 16px; border: 2px solid var(--tinta); border-radius: 3px; background: #0002; }
+.barrinhas i.cheia { background: linear-gradient(#ffe27a, #f2a81d); }
+.carta .barrinhas { margin: 2px 0 0; }

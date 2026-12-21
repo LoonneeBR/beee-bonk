@@ -66,3 +66,9 @@
 - Comerciante/monge em cards num carrossel horizontal. Níveis mostram o atual (0/4, 0/3...). Placa sobre o curral: "Faltam N" e "Cheio".
 - Fim de jogo sem rolagem (retrato 390x740 e paisagem 760x340), com trajeto das 3 torres e o pastor no território onde a partida acabou.
 - `npm test`: 16 passaram; build ok. Simulado no navegador: empurrão do impacto (+3,0 de deslocamento), placa do curral, carrossel, fim de jogo nos dois formatos, rótulo da ovelha-bomba cabendo. Não testado: inimigo preso de verdade contornando, botão Impacto no toque real, Ctrl em outros navegadores.
+
+## 2026-12-21 — Rodada 4
+- Vinheta vermelha sutil nas laterais ao tomar dano (`#dano`, tokens no fim de styles.css).
+- Nível das melhorias em barrinhas (cartas de melhoria e comerciante).
+- Nova melhoria "Ímã de moedas" (3 níveis): alcance e velocidade de atração +60% por nível; ícone do Curral trocou para escudo.
+- `npm test`: 16 passaram; build ok. Visto no navegador: vinheta ativa e barrinhas (2/4 cheias nas botas). Não medi o alcance real do ímã em jogo.
