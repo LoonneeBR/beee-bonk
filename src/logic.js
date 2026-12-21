@@ -31,14 +31,14 @@ export const dentro = (r, x, z) => x >= r.x && x < r.x + r.w && z >= r.z && z < 
 
 /** Curva de dificuldade em função do tempo de partida (segundos). */
 export function ondaEm(t, maximo, extra = {}) {
-  const { teto = 0, grandao = 0, arqueiros = 0, dificil = false } = extra; // bônus do território; dificil = modo difícil
-  const d = dificil ? CAMPANHA.dificil : { teto: 0, intervalo: 1, porOnda: 0, arqueiros: 0 };
+  const { teto = 0, grandao = 0, arqueiros = 0, risco = 0 } = extra; // bônus do território; risco = níveis ativados na Arquearia
+  const r = CAMPANHA.risco, ritmo = 1 - r.intervalo * risco, mais = risco * r.teto;
   return {
-    intervalo: Math.max(1.4 * d.intervalo, (4.5 - t / 40) * d.intervalo),
-    teto: Math.min(maximo + teto + d.teto, 3 + Math.floor(t / 14) + teto + d.teto),
-    porOnda: (t < 75 ? 1 : t < 180 ? 2 : 3) + d.porOnda,
-    maxArqueiros: t < 15 ? 0 : Math.min(6 + arqueiros + d.arqueiros, 1 + Math.floor((t - 15) / 40) + arqueiros + d.arqueiros),
-    chanceGrandao: (t < 60 ? 0 : Math.min(0.4, 0.15 + (t - 60) / 600)) + grandao,
+    intervalo: Math.max(1.4 * ritmo, (4.5 - t / 40) * ritmo),
+    teto: Math.min(maximo + teto + mais, 3 + Math.floor(t / 14) + teto + mais),
+    porOnda: (t < 75 ? 1 : t < 180 ? 2 : 3) + Math.floor(risco / 3),
+    maxArqueiros: t < 15 ? 0 : Math.min(6 + arqueiros + Math.floor(risco * r.arqueiros), 1 + Math.floor((t - 15) / 40) + arqueiros + Math.floor(risco * r.arqueiros)),
+    chanceGrandao: (t < 60 ? 0 : Math.min(0.4, 0.15 + (t - 60) / 600)) + grandao + risco * r.grandao,
   };
 }
 
@@ -53,11 +53,11 @@ export const nivelExigido = (n, territorio = 0) => (CAMPANHA.nivelExpansao[n] ??
 
 /**
  * Sorteia que construção nasce em cada região: 1 mosteiro (bênção do monge, só nos 2 primeiros
- * territórios), 1 quartel (ovelha-bomba), 1 comerciante e o resto torres de arqueiro.
+ * territórios), 1 quartel (ovelha-bomba), 1 comerciante, 1 arquearia (risco) e o resto torres de arqueiro.
  * `acaso` (0..1) é injetável para teste.
  */
 export function sortearConstrucoes(regioes, acaso = Math.random, comMosteiro = true) {
-  const base = [comMosteiro ? 'mosteiro' : 'torre', 'quartel', 'comerciante'];
+  const base = [comMosteiro ? 'mosteiro' : 'torre', 'quartel', 'comerciante', 'arquearia'];
   const tipos = regioes.map((_, i) => base[i] ?? 'torre');
   for (let i = tipos.length - 1; i > 0; i--) { // Fisher-Yates
     const j = Math.floor(acaso() * (i + 1));
@@ -107,8 +107,10 @@ export const bonusVidas = (compras) => Math.max(0, Math.round((PONTOS.vidas.bonu
 export function resumoPontos(e) {
   const nota = notaFileira(e.fileiraMax ?? 0), bonusVida = bonusVidas(e.vidasCompradas ?? 0);
   const base = (e.salvos ?? 0) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor(e.tempo ?? 0);
-  const mult = Math.round((1 + nota.bonus + bonusVida) * 100) / 100;
-  return { base, mult, nota: nota.letra, bonusNota: nota.bonus, bonusVida, total: Math.floor(base * mult) };
+  const bonusRisco = Math.min(e.risco ?? 0, 9) * PONTOS.risco;
+  const corridas = e.corridaInvalida ? 0 : Math.min(e.corridasFeitas ?? 0, 3); // corrida abandonada pelo portal anula o bônus
+  const mult = Math.round((1 + nota.bonus + bonusVida + bonusRisco + corridas * PONTOS.corrida) * 100) / 100;
+  return { base, mult, nota: nota.letra, bonusNota: nota.bonus, bonusVida, bonusRisco, corridas, total: Math.floor(base * mult) };
 }
 export const pontuar = (e) => resumoPontos(e).total;
 

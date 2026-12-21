@@ -40,3 +40,6 @@ revoke all on public.bonk_sessoes, public.bonk_ranking from anon, authenticated,
 --   base = salvos*10 + pontos_abate + douradas*100 + tempo
 --   mult = 1 + nota(fileira: S>=22 +0,20 | A>=17 +0,15 | B>=12 +0,10 | C>=8 +0,05) + max(0, 0,30 - 0,10 x vidas_compradas)
 --   pontos = floor(base x mult)        -- mesmas regras de src/config.js (PONTOS)
+
+-- v4 (migration "bonk_pontuacao_v4_risco_corrida"): colunas risco e corridas; assinatura com p_risco e p_corridas.
+--   mult = 1 + nota + vidas + 0,05 x risco + 0,10 x corridas   (risco <= 3 por território; corridas <= 1 por território)

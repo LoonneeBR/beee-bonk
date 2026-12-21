@@ -1,10 +1,10 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
 import { sortearMelhorias, comboMult, resumoPontos } from './logic.js';
-import { MISSAO } from './config.js';
+import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
-const TELAS = ['capa', 'menu', 'dificuldade', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
+const TELAS = ['capa', 'menu', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
 const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Nível das melhorias em barrinhas: cheias = nível atual, vazias = o que falta até o máximo. */
@@ -60,6 +60,9 @@ export function criarUI() {
       const combo = e.combo >= 2;
       $('#combo').hidden = !combo;
       if (combo) { dizer('#comboN', `COMBO x${comboMult(e.combo)}`); dizer('#comboHits', `${e.combo} acertos`); }
+      const cr = e.corrida?.estado === 'ativa' ? e.corrida : null;
+      $('#corrida').hidden = !cr;
+      if (cr) { dizer('#corridaTxt', `CORRIDA: ${cr.passou}/${cr.pontos.length} torres`); dizer('#corridaSub', `${Math.max(0, Math.ceil(cr.resta))}s · não saia pelo portal`); }
       const m = e.missao;
       $('#missao').hidden = !m;
       if (m) { dizer('#missaoTxt', `Missão: ${m.feitas}/${m.alvo} ovelhas no curral`); dizer('#missaoSub', `${Math.max(0, Math.ceil(m.resta))}s · +${MISSAO.ouro} de ouro`); }
@@ -191,7 +194,7 @@ export function criarUI() {
       p.classList.toggle('morto', !venceu);
       nos[aqui].append(p);
       const r = resumoPontos(e);
-      $('#notaFim').textContent = `Nota ${r.nota} · combo máx. x${comboMult(e.comboMax)} · bônus x${r.mult.toLocaleString('pt-BR')}`;
+      $('#notaFim').textContent = `Nota ${r.nota} · combo máx. x${comboMult(e.comboMax)} · bônus x${r.mult.toLocaleString('pt-BR')}` + (r.bonusRisco || r.corridas ? `\nrisco +${Math.round(r.bonusRisco * 100)}% · corridas +${Math.round(r.corridas * PONTOS.corrida * 100)}%` : '');
       contar($('#pontosGrande'), pontos);
       ui.mostrar('over');
     },

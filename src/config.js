@@ -57,8 +57,8 @@ export const CAMPANHA = {
   dash: { velocidade: 15, duracao: 0.16, recarga: 1.4 },
   // chefe lanceiro: mira (aviso), investida em linha reta e descanso
   lanceiro: { mira: 0.8, investida: 0.45, velInvestida: 13, velAndar: 1.6 },
-  // modo difícil: mais inimigos, chegando mais rápido
-  dificil: { teto: 3, intervalo: 0.75, porOnda: 1, arqueiros: 1 },
+  // Arquearia: cada nível de risco (até `max` por território) acelera as ondas; o bônus de pontos está em PONTOS.risco
+  risco: { max: 3, intervalo: 0.08, teto: 1, grandao: 0.02, arqueiros: 0.5 },
   // impacto no chão (pulo + Ctrl): mergulho rápido e onda que empurra os inimigos para trás
   impacto: { raio: 3.2, forca: 2.2, mergulho: 22 },
   torre: { alcance: 6.5, recarga: 2.2 }, // mesmo ritmo dos arqueiros inimigos (~2,2 s por flecha)
@@ -82,10 +82,15 @@ export const PONTOS = {
   notas: [['S', 22, 0.2], ['A', 17, 0.15], ['B', 12, 0.1], ['C', 8, 0.05]],
   // comprar vida no comerciante (ensopado ou coração) reduz o bônus: 0 compras = +0,30; cada compra tira 0,10
   vidas: { bonus: 0.3, porCompra: 0.1 },
+  risco: 0.05,            // +0,05 no multiplicador por nível de risco ativado na Arquearia (vale até o fim da partida)
+  corrida: 0.1,           // +0,10 por corrida concluída (zera se uma corrida em andamento for abandonada pelo portal)
 };
 
 // Missão aleatória: leve X ovelhas ao curral antes do tempo acabar.
 export const MISSAO = { ouro: 20, segPorOvelha: 7, folga: 8, primeira: [40, 65], intervalo: [50, 80] };
+
+// Corrida: com o mapa todo liberado, passe por todas as torres aliadas antes do tempo acabar.
+export const CORRIDA = { minTorres: 3, raio: 1.3, folga: 6, fator: 1.5 };
 
 // Mina de ouro: chance por expansão comprada; a ovelha dourada foge do pastor.
 export const MINA = { chance: 0.5, despertar: 7, velDourada: 3.6, fuga: 3.5 };

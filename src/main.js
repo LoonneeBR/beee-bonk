@@ -92,7 +92,7 @@ function terminar(venceu = false) {
     return;
   }
   const pontos = pontuar(e);
-  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo, territorio: Math.min(e.territorio, 2), dificuldade: dados.dificuldade === 'dificil' ? 'dificil' : 'normal' };
+  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo, territorio: Math.min(e.territorio, 2), dificuldade: 'normal', risco: e.risco, corridas: e.corridaInvalida ? 0 : e.corridasFeitas };
   const { posicao } = inserirNoRank(dados.rank, { ...registro, nome: '' });
   pendente = posicao >= 0 || sessaoOnline ? registro : null; // pede o nome se entra no top 10 local ou se há ranking global
   $('#nomeBox').hidden = !pendente;
@@ -171,13 +171,7 @@ function ligarMenus() {
   };
   $('#capa').onclick = entrar;
   addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') entrar(); });
-  $('#btnStart').onclick = () => abrir('dificuldade');
-  for (const b of document.querySelectorAll('#escolhas .escolha')) {
-    b.onclick = () => { // reaproveita o segmento das Opções: salva, aplica e marca
-      document.querySelector(`#segDificuldade [data-v=${b.dataset.v}]`).click();
-      ui.mostrar('tutorial');
-    };
-  } // 3 cartões, depois OK começa
+  $('#btnStart').onclick = () => ui.mostrar('tutorial'); // 3 cartões, depois OK começa
   $('#btnOk').onclick = comecar;
   $('#btnAgain').onclick = () => { salvarPontos(); comecar(); };
   $('#btnMenu').onclick = () => { salvarPontos(); irAoMenu(); };
@@ -225,13 +219,12 @@ function ligarMenus() {
   }
   aplicarVolume();
 
-  /* OPÇÕES EM SEGMENTOS: dificuldade e tamanho da interface (salvos no navegador) */
+  /* OPÇÕES EM SEGMENTOS: tamanho da interface (salvo no navegador) */
   const ESCALA_UI = { pequeno: 0.65, medio: 0.85, grande: 1.05 };
   const aplicarPreferencias = () => {
     document.documentElement.style.setProperty('--ui', ESCALA_UI[dados.interface] ?? 0.85);
-    jogo.dificuldade = dados.dificuldade;
   };
-  for (const [id, chave] of [['#segDificuldade', 'dificuldade'], ['#segInterface', 'interface']]) {
+  for (const [id, chave] of [['#segInterface', 'interface']]) {
     const botoes = [...document.querySelectorAll(`${id} button`)];
     const marcar = () => botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === dados[chave])));
     botoes.forEach((b) => { b.onclick = () => { dados[chave] = b.dataset.v; marcar(); aplicarPreferencias(); salvar(dados); }; });
@@ -243,7 +236,7 @@ function ligarMenus() {
     if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP') || e.target.type === 'text') return;
     if (ui.tela === 'loja') ui.fecharLoja();
     else if (ui.tela === 'pause') continuar();
-    else if (['options', 'rank', 'about', 'tutorial', 'dificuldade'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' || ui.tela === 'dificuldade' ? 'menu' : voltarPara);
+    else if (['options', 'rank', 'about', 'tutorial'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' ? 'menu' : voltarPara);
     else if (!['upgrade', 'over', 'menu', 'final'].includes(ui.tela)) pausar();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
@@ -264,6 +257,7 @@ async function iniciar() {
     carregarFolha('goldmine_destroyed', 192),
     carregarFolha('tower', 128),
     carregarFolha('barracks', 192),
+    carregarFolha('archery', 192),
     carregarFolha('monastery', 192),
     carregarFolha('arrow', 64),
     carregarFolha('tree', 192),

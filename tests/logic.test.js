@@ -111,7 +111,8 @@ test('sorteio: 1 mosteiro, 1 quartel, 1 comerciante e o resto torres, em lugares
     assert.equal(tipos.filter((x) => x === 'mosteiro').length, 1);
     assert.equal(tipos.filter((x) => x === 'quartel').length, 1);
     assert.equal(tipos.filter((x) => x === 'comerciante').length, 1);
-    assert.equal(tipos.filter((x) => x === 'torre').length, 5);
+    assert.equal(tipos.filter((x) => x === 'arquearia').length, 1);
+    assert.equal(tipos.filter((x) => x === 'torre').length, 4);
     assert.ok(!Object.values(sortearConstrucoes(regioes, Math.random, false)).includes('mosteiro'), 'sem mosteiro no 3º território');
     vistos.add(Object.keys(l).find((r) => l[r] === 'mosteiro'));
   }
@@ -145,12 +146,19 @@ test('cada território é um pouco mais difícil que o anterior', () => {
   assert.ok(a.chefeVida < c.chefeVida);
 });
 
-test('modo difícil: mais inimigos, mais seguidos', () => {
-  const normal = ondaEm(100, 8, {}), dificil = ondaEm(100, 8, { dificil: true });
-  assert.ok(dificil.teto > normal.teto);
-  assert.ok(dificil.porOnda > normal.porOnda);
-  assert.ok(dificil.intervalo < normal.intervalo);
-  assert.ok(dificil.maxArqueiros >= normal.maxArqueiros);
+test('risco da Arquearia: mais inimigos, mais seguidos', () => {
+  const normal = ondaEm(100, 8, {}), risco = ondaEm(100, 8, { risco: 3 });
+  assert.ok(risco.teto > normal.teto);
+  assert.ok(risco.porOnda > normal.porOnda);
+  assert.ok(risco.intervalo < normal.intervalo);
+  assert.ok(risco.maxArqueiros >= normal.maxArqueiros);
+  assert.ok(risco.chanceGrandao > normal.chanceGrandao);
+});
+
+test('multiplicador soma risco e corridas; corrida abandonada anula', () => {
+  const e = { salvos: 10, pontosAbate: 0, tempo: 100, fileiraMax: 0, vidasCompradas: 3, risco: 3, corridasFeitas: 2 };
+  assert.equal(resumoPontos(e).mult, 1.35);
+  assert.equal(resumoPontos({ ...e, corridaInvalida: true }).mult, 1.15);
 });
 
 test('nome do ranking: remove HTML/script, limita a 14 e nunca fica vazio', () => {
