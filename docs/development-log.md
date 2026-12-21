@@ -72,3 +72,5 @@
 - Nível das melhorias em barrinhas (cartas de melhoria e comerciante).
 - Nova melhoria "Ímã de moedas" (3 níveis): alcance e velocidade de atração +60% por nível; ícone do Curral trocou para escudo.
 - `npm test`: 16 passaram; build ok. Visto no navegador: vinheta ativa e barrinhas (2/4 cheias nas botas). Não medi o alcance real do ímã em jogo.
+
+- Placa do curral agora mostra ovelha + "n/total" (ex.: 2/4) em vez de "Faltam N"; "Cheio" continua quando tudo está no máximo. Visto no navegador (2/4 com ícone).

@@ -122,10 +122,13 @@ export class Rotulo {
     this.definir(texto);
   }
 
-  definir(texto, cor = this.cor) {
-    if (texto === this.texto && cor === this.cor) return;
+  /** `icone`: imagem opcional (já carregada) desenhada à esquerda do texto, ex.: a ovelha do curral. */
+  definir(texto, cor = this.cor, icone = null) {
+    const pronto = !!icone?.complete && icone.naturalWidth > 0;
+    if (texto === this.texto && cor === this.cor && pronto === this.comIcone) return;
     this.texto = texto;
     this.cor = cor;
+    this.comIcone = pronto;
     const g = this.canvas.getContext('2d');
     g.clearRect(0, 0, 256, 64);
     let tam = 40; // encolhe a letra até o texto caber (ex.: "Monge: bênção" era cortado)
@@ -135,9 +138,16 @@ export class Rotulo {
     g.textBaseline = 'middle';
     g.lineWidth = 8;
     g.strokeStyle = '#3b2a1f';
-    g.strokeText(texto, 128, 34);
+    let cx = 128;
+    if (pronto) { // ícone + texto lado a lado, centralizados no conjunto
+      const lado = 46, larg = g.measureText(texto).width + lado + 6;
+      cx = 128 + (lado + 6) / 2 - larg / 2 + 0;
+      g.drawImage(icone, 128 - larg / 2, 34 - lado / 2, lado, lado);
+      cx = 128 - larg / 2 + lado + 6 + g.measureText(texto).width / 2;
+    }
+    g.strokeText(texto, cx, 34);
     g.fillStyle = cor;
-    g.fillText(texto, 128, 34);
+    g.fillText(texto, cx, 34);
     this.tex.needsUpdate = true;
   }
 

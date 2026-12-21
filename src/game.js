@@ -650,12 +650,16 @@ export function criarJogo(cena, ui, mundo) {
   /* ---------- curral e melhorias ---------- */
 
   // Placa em cima do curral: quantas ovelhas faltam para a próxima melhoria; "Cheio" quando tudo está no máximo
+  const iconeOvelha = Object.assign(new Image(), { src: './ui/i_sheep.png' });
   const rotuloCurral = new Rotulo('', '#ffd23f');
+  rotuloCurral.mesh.scale.setScalar(1.35); // placa um pouco maior que as de compra
   cena.add(rotuloCurral.mesh);
   const curralCheio = () => MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, bonusTeto()));
   function atualizarRotuloCurral() {
     const cheio = curralCheio();
-    rotuloCurral.definir(cheio ? 'Cheio' : `Faltam ${Math.max(estado.meta - estado.salvos, 0)}`, cheio ? '#8dff9a' : '#ffd23f');
+    // "2/5" + ovelha: entregues desde a última melhoria / total necessário para a próxima
+    const falta = Math.max(estado.meta - estado.salvos, 0), total = estado.meta - (estado.metaAnterior ?? 0);
+    rotuloCurral.definir(cheio ? 'Cheio' : `${total - falta}/${total}`, cheio ? '#8dff9a' : '#ffd23f', cheio ? null : iconeOvelha);
     rotuloCurral.mesh.position.set(curral.x + curral.w / 2, 1.1, curral.z - 0.1);
     rotuloCurral.mesh.visible = true;
   }
@@ -678,6 +682,7 @@ export function criarJogo(cena, ui, mundo) {
     }
     if (estado.salvos >= estado.meta) {
       estado.nivel++;
+      estado.metaAnterior = estado.meta;
       estado.meta = proximaMeta(estado.meta, estado.nivel);
       som.nivel();
       if (!ui.oferecerMelhoria(estado.niveis, aplicarMelhoria, bonusTeto())) estado.vidas = estado.vidaMax; // tudo no máximo: cura
