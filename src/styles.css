@@ -197,3 +197,41 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
   #chefeBox { top: 66px; }
   #toast { top: 112px; }
 }
+
+/* FIM DE JOGO — colunas (em pé: uma sobre a outra; celular deitado: lado a lado, sem rolar a tela) */
+#over .coluna { display: flex; flex-direction: column; align-items: center; gap: var(--espaco); width: 100%; }
+@media (max-height: 520px) {
+  #over .painel { flex-direction: row; align-items: center; width: min(96vw, 720px); gap: 14px; }
+  #over .coluna { flex: 1; gap: 5px; }
+  #pontosGrande { font-size: 46px; -webkit-text-stroke-width: 2px; text-shadow: 0 3px 0 var(--tinta); }
+  #placar small { font-size: 11px; }
+  #recorde { font-size: 13px; padding: 2px 10px; }
+  #stats { gap: 4px; }
+  .stat { grid-template-columns: 22px 1fr; padding: 3px 6px; column-gap: 5px; }
+  .stat img { width: 22px; height: 22px; }
+  .stat b { font-size: 16px; }
+  .stat small { font-size: 10px; }
+  #stTerr { display: none; }
+  #over .botao { min-width: 0; width: 100%; }
+  #over label { font-size: 14px; }
+}
+@media (max-height: 520px) {
+  #over { padding: 4px; }
+  #overTitulo { height: 44px; line-height: 32px; font-size: 20px; margin-bottom: -8px; padding-bottom: 8px; }
+  #over .painel { border-width: 16px; border-image-width: 16px; }
+  #over .botao, #over .botao.grande { font-size: 14px; border-width: 5px 6px 8px; border-image-width: 5px 6px 8px; padding-bottom: 2px; }
+  #over .botao img { width: 16px; height: 16px; }
+  #nomeBox { gap: 4px; }
+  #nomeBox input { padding: 2px 6px; font-size: 14px; }
+}
+@media (max-width: 520px) and (min-height: 521px) {
+  #over { padding: 6px; }
+  #overTitulo { height: 60px; line-height: 44px; font-size: 24px; margin-bottom: -10px; padding-bottom: 10px; }
+  #over .painel { gap: 6px; border-width: 18px; border-image-width: 18px; }
+  #over .coluna { gap: 6px; }
+  #pontosGrande { font-size: 56px; }
+  .stat { padding: 4px 8px; }
+  #stTerr { margin: 0; font-size: 13px; }
+  #over .botao, #over .botao.grande { font-size: 15px; border-width: 6px 8px 9px; border-image-width: 6px 8px 9px; padding-bottom: 3px; }
+  #nomeBox { gap: 4px; }
+}
