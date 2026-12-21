@@ -37,7 +37,7 @@ export function criarJogo(cena, ui, mundo) {
   let pastor, trilha, mods, estado, curral = curralNo(0);
   // o risco (Arquearia) acelera as ondas até o fim da partida
   const ondaAtual = () => ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, { ...terr(), risco: estado.risco });
-  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], aneisCorrida = [];
+  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], aneisCorrida = [], caveira = null, caveiraProx = 0;
 
   const terr = () => CAMPANHA.territorios[estado.territorio];
   /** Nome da folha de sprite do inimigo no território atual (ex.: raider_run_y). */
@@ -191,7 +191,8 @@ export function criarJogo(cena, ui, mundo) {
 
   /** Remove tudo que é dinâmico (menos o pastor): ovelhas, inimigos, moedas, construções, chefe. */
   function limparMundo() {
-    setaPortal.visible = setaChefe.visible = setaCorrida.visible = false;
+    setaPortal.visible = setaChefe.visible = setaCorrida.visible = setaCaveira.visible = false;
+    removerCaveira();
     [...ovelhas, ...saqueadores].forEach(remover);
     efeitos.forEach((e) => { cena.remove(e.b.mesh); e.b.descartar(); });
     flechas.forEach((f) => cena.remove(f.mesh));
@@ -840,7 +841,7 @@ export function criarJogo(cena, ui, mundo) {
   function atualizarPontos(dt) {
     for (const p of marcadores) {
       const { def } = p;
-      if (def.papel === 'risco') { atualizarRisco(p, dt); continue; }
+      if (def.papel === 'risco') { atualizarRisco(p); continue; }
       const custo = custoDe(def);
       if (custo === Infinity) {
         p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false;
@@ -880,29 +881,29 @@ export function criarJogo(cena, ui, mundo) {
 
   const iconeEspada = Object.assign(new Image(), { src: './ui/i_sword.png' });
   /** Placa da Arquearia: cada ativação (até 3 por território) acelera as ondas e soma no multiplicador até o fim da partida. */
-  function atualizarRisco(p, dt) {
+  function atualizarRisco(p) {
     const n = estado.riscoTerr, max = CAMPANHA.risco.max, cheio = n >= max;
     p.moeda.mesh.visible = false;
     p.rotulo.mesh.visible = p.anel.visible = !cheio;
     if (cheio) return;
     p.rotulo.definir(`Risco ${n + 1}/${max}`, '#ff7b6b', iconeEspada);
-    const perto = dist(p.def, pastor) < 0.9 && pastor.y < 0.5;
-    if (!perto) {
-      p.espera = 0;
-      if (dist(p.def, pastor) > 1.8) p.travado = false; // sair da placa libera a próxima ativação
-      return;
-    }
-    if (p.travado) return;
-    p.espera += dt;
-    if (p.espera < 0.45) return;
-    p.espera = 0;
-    p.travado = true;
-    estado.risco++;
-    estado.riscoTerr++;
-    som.chefe();
-    efeito('explosao', p.def.x, 0, p.def.z, 1.3);
-    ui.banner(`Risco ${estado.riscoTerr}/${max}!`, '#ff7b6b');
-    ui.avisar(`Mais inimigos, mais pontos: bônus total +${Math.round(estado.risco * PONTOS.risco * 100)}%`);
+    const d = dist(p.def, pastor);
+    if (d > 1.8) p.travado = false; // sair da placa libera uma nova pergunta
+    if (d > 0.9 || pastor.y > 0.5 || p.travado || ui.pausado) return;
+    p.travado = true; // pergunta uma vez por visita, aceitando ou não
+    ui.confirmar({
+      titulo: `Aceitar o risco ${n + 1}/${max}?`,
+      icone: 'i_sword',
+      texto: `Os inimigos surgem mais rápido e em maior número até o fim da partida. Em troca, +${Math.round(PONTOS.risco * 100)}% nos pontos finais. Não dá para desfazer.`,
+      aceitar: () => {
+        estado.risco++;
+        estado.riscoTerr++;
+        som.chefe();
+        efeito('explosao', p.def.x, 0, p.def.z, 1.3);
+        ui.banner(`Risco ${estado.riscoTerr}/${max} aceito!`, '#ff7b6b');
+        ui.avisar(`Bônus de risco total: +${Math.round(estado.risco * PONTOS.risco * 100)}%`);
+      },
+    });
   }
 
   /* ---------- corrida pelas torres ---------- */
@@ -912,8 +913,7 @@ export function criarJogo(cena, ui, mundo) {
     aneisCorrida = [];
   }
   /** Com o mapa todo liberado e TODAS as torres ativas (mín. 3): passe por todas, em qualquer ordem, antes do tempo acabar. */
-  function iniciarCorrida() {
-    estado.corridaTerr = true;
+  function planoCorrida() {
     // tempo = trajeto mais curto (vizinho mais próximo, partindo do pastor) na velocidade base, com folga
     let atual = { x: pastor.x, z: pastor.z }, resto = torres.map((t) => ({ x: t.x, z: t.z, passou: false })), total = 0;
     const pontos = [...resto];
@@ -923,6 +923,10 @@ export function criarJogo(cena, ui, mundo) {
       atual = resto.shift();
     }
     const tempo = Math.ceil((total / CFG.velocidade) * CORRIDA.fator + CORRIDA.folga);
+    return { pontos, tempo };
+  }
+  function iniciarCorrida({ pontos, tempo }) {
+    estado.corridaTerr = true;
     estado.corrida = { estado: 'ativa', pontos, passou: 0, resta: tempo };
     for (const t of pontos) {
       const anel = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.25, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.85, depthWrite: false }));
@@ -940,7 +944,7 @@ export function criarJogo(cena, ui, mundo) {
     if (!c) {
       // mapa todo liberado + todas as torres do terreno ativas (a última compra dispara a corrida)
       const totalTorres = Object.values(estado.layout).filter((t) => t === 'torre').length;
-      if (!estado.corridaTerr && estado.expansoes === Object.keys(REGIOES_INFO).length && torres.length >= Math.max(CORRIDA.minTorres, totalTorres) && !chefe) iniciarCorrida();
+      if (!estado.corridaTerr && estado.expansoes === Object.keys(REGIOES_INFO).length && torres.length >= Math.max(CORRIDA.minTorres, totalTorres) && !chefe && caveiraProx <= 0 && caveira?.oferta.tipo !== 'corrida') criarCaveira({ tipo: 'corrida' });
       return;
     }
     if (c.estado !== 'ativa') return;
@@ -1031,10 +1035,79 @@ export function criarJogo(cena, ui, mundo) {
         estado.missaoEm = acaso(...MISSAO.intervalo);
         ui.banner('Missão expirou', '#ff7b6b');
       }
-    } else if ((estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe) {
-      const alvo = 3 + Math.floor(Math.random() * 3);
-      estado.missao = { alvo, feitas: 0, resta: alvo * MISSAO.segPorOvelha + MISSAO.folga };
-      ui.banner(`Missão: ${alvo} ovelhas em ${Math.round(estado.missao.resta)}s`, '#ffd23f');
+    } else if ((estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe && !caveira) {
+      criarCaveira({ tipo: 'ovelhas', alvo: 3 + Math.floor(Math.random() * 3) }); // a Caveira oferece; o jogador aceita
+    }
+  }
+
+  /* ---------- Caveira: quem dá as missões ---------- */
+
+  function removerCaveira() {
+    if (!caveira) return;
+    cena.remove(caveira.b.mesh, caveira.s, caveira.rot.mesh);
+    caveira.b.descartar();
+    caveira.rot.descartar();
+    caveira = null;
+  }
+  /** Faz a Caveira surgir perto do pastor, num chão livre. A missão só começa se o jogador aceitar. */
+  function criarCaveira(oferta) {
+    removerCaveira();
+    for (let i = 0; i < 80; i++) {
+      const ang = Math.random() * Math.PI * 2, d = acaso(6, 12);
+      const p = { x: pastor.x + Math.cos(ang) * d, z: pastor.z + Math.sin(ang) * d };
+      if (alturaEm(MAPA, p.x, p.z) !== 0 || dentro(curral, p.x, p.z) || construcoes.some((c) => dist(c, p) < 3) || marcadores.some((m) => dist(m.def, p) < 2)) continue;
+      const b = new Billboard('caveira', 0.55), s = sombra(0.5), rot = new Rotulo('Caveira: missão', '#f2ead2');
+      b.mesh.position.set(p.x, 0, p.z);
+      s.position.set(p.x, 0.02, p.z);
+      rot.mesh.position.set(p.x, 1.5, p.z);
+      cena.add(b.mesh, s, rot.mesh);
+      efeito('dust', p.x, 0, p.z, 1.2);
+      caveira = { ...p, b, s, rot, oferta, travada: false, resta: oferta.tipo === 'corrida' ? Infinity : 45 };
+      som.chefe();
+      ui.banner('A Caveira surgiu! Fale com ela', '#f2ead2');
+      return;
+    }
+    caveiraProx = 2; // sem lugar livre agora: tenta de novo daqui a pouco
+    if (oferta.tipo === 'ovelhas') estado.missaoEm = 2;
+  }
+  function atualizarCaveira(dt) {
+    if (!caveira) {
+      caveiraProx -= dt;
+      return;
+    }
+    const c = caveira;
+    c.b.animar(dt, 7);
+    if ((c.resta -= dt) <= 0) {
+      removerCaveira();
+      estado.missaoEm = acaso(...MISSAO.intervalo);
+      ui.avisar('A Caveira foi embora...');
+      return;
+    }
+    const d = dist(c, pastor);
+    if (d > 2.6) c.travada = false;
+    if (d > 1.3 || c.travada || pastor.y > 0.5 || ui.pausado) return;
+    c.travada = true; // pergunta uma vez por visita
+    const o = c.oferta;
+    if (o.tipo === 'corrida') {
+      const plano = planoCorrida();
+      ui.confirmar({
+        titulo: 'Corrida das torres',
+        icone: 'caveira',
+        texto: `Passe por todas as ${plano.pontos.length} torres em ${plano.tempo}s. Vencer dá +${Math.round(PONTOS.corrida * 100)}% nos pontos. Atenção: se sair pelo portal antes de terminar, o bônus de corrida é perdido.`,
+        aceitar: () => { removerCaveira(); iniciarCorrida(plano); },
+      });
+    } else {
+      const resta = o.alvo * MISSAO.segPorOvelha + MISSAO.folga;
+      ui.confirmar({
+        titulo: 'Missão da Caveira',
+        icone: 'caveira',
+        texto: `Leve ${o.alvo} ovelhas ao curral em ${resta}s. Recompensa: ${MISSAO.ouro} de ouro.`,
+        aceitar: () => {
+          removerCaveira();
+          estado.missao = { alvo: o.alvo, feitas: 0, resta };
+          ui.banner(`Missão: ${o.alvo} ovelhas em ${resta}s`, '#ffd23f');
+        },
+      });
     }
   }
 
@@ -1273,7 +1346,7 @@ export function criarJogo(cena, ui, mundo) {
     cena.add(m);
     return m;
   }
-  const setaPortal = criarSeta(0xb15cff), setaChefe = criarSeta(0xff5a3a), setaCorrida = criarSeta(0xffd23f);
+  const setaPortal = criarSeta(0xb15cff), setaChefe = criarSeta(0xff5a3a), setaCorrida = criarSeta(0xffd23f), setaCaveira = criarSeta(0xf2ead2);
   function apontar(seta, alvo, minimo, raio) {
     const dx = alvo.x - pastor.x, dz = alvo.z - pastor.z, d = Math.hypot(dx, dz);
     seta.visible = d > minimo;
@@ -1288,6 +1361,7 @@ export function criarJogo(cena, ui, mundo) {
     const c = estado.corrida;
     const prox = c?.estado === 'ativa' ? c.pontos.filter((t) => !t.passou).sort((a, b) => dist(a, pastor) - dist(b, pastor))[0] : null;
     if (prox) apontar(setaCorrida, prox, 2.5, 2.5); else setaCorrida.visible = false;
+    if (caveira) apontar(setaCaveira, caveira, 3, 2.2); else setaCaveira.visible = false;
   }
 
   function atualizarPortal(dt) {
@@ -1458,6 +1532,7 @@ export function criarJogo(cena, ui, mundo) {
     get chefe() { return chefe; },
     get torres() { return torres; },
     get minas() { return minas; },
+    get caveira() { return caveira; },
     /** Um passo de simulação. Retorna true quando a partida acabou (derrota ou vitória). */
     passo(dt, inp) {
       estado.tempo += dt;
@@ -1486,6 +1561,7 @@ export function criarJogo(cena, ui, mundo) {
       atualizarMinas();
       atualizarMissao(dt);
       atualizarCorrida(dt);
+      atualizarCaveira(dt);
       atualizarPortal(dt);
       atualizarSetas();
       entregarNoCurral(dt);

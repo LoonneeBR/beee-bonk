@@ -4,7 +4,7 @@ import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
-const TELAS = ['capa', 'menu', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
+const TELAS = ['capa', 'menu', 'confirma', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
 const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Nível das melhorias em barrinhas: cheias = nível atual, vazias = o que falta até o máximo. */
@@ -35,7 +35,7 @@ function contar(campo, alvo) {
 }
 
 export function criarUI() {
-  let avisoFim, lojaApi = null;
+  let avisoFim, lojaApi = null, confirmaApi = null;
   const ui = {
     pausado: false,
     tela: 'capa',
@@ -153,6 +153,23 @@ export function criarUI() {
       montar();
       ui.pausado = true;
       ui.mostrar('loja');
+    },
+    /** Pede um "aceito" ao jogador (jogo pausado). api = { titulo, texto, icone, aceitar(), recusar() }. */
+    confirmar(api) {
+      confirmaApi = api;
+      $('#confirmaTitulo').textContent = api.titulo;
+      $('#confirmaTexto').textContent = api.texto;
+      $('#confirmaIcone').src = `./ui/${api.icone ?? 'i_sword'}.png`;
+      ui.pausado = true;
+      ui.mostrar('confirma');
+    },
+    responderConfirma(sim) {
+      if (ui.tela !== 'confirma') return;
+      const api = confirmaApi;
+      confirmaApi = null;
+      ui.pausado = false;
+      ui.mostrar(null);
+      (sim ? api.aceitar : api.recusar)?.();
     },
     fecharLoja() {
       if (ui.tela !== 'loja') return;

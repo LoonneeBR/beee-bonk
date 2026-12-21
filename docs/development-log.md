@@ -127,3 +127,9 @@
 - Causa 1: o painel usa CSS `zoom` (tamanho da interface); `getBoundingClientRect` volta em px de tela, mas o canvas desenha em px de layout. O ponteiro agora é convertido por `w / r.width` (antes errava mais longe do canto superior esquerdo).
 - Causa 2: as ovelhas e o Clawd eram desenhados ~37 px acima do ponto de colisão. O sprite agora é centrado no corpo visível, então a colisão acontece onde se vê.
 - Testado: canvas medido (726 px de layout x 617 px na tela) e captura com o cursor no centro (ovelhas afastadas ao redor). NÃO testado em celular/toque.
+
+## 2026-12-21 — Risco com aceite e Caveira como NPC de missões
+- **Risco (Arquearia):** pisar na placa não ativa mais; abre uma tela "Aceitar o risco n/3?" (jogo pausado) explicando mais inimigos x +5% de pontos, sem desfazer. Recusar/Esc não faz nada e a pergunta só volta depois de sair da placa e voltar.
+- **Caveira** (`Dead.png` → `public/sprites/caveira.png`, ícone `public/ui/caveira.png`): é quem dá as missões. Surge perto do pastor (chão livre, 6–12 de distância), com seta e rótulo "Caveira: missão". Missão de ovelhas: a Caveira some em 45 s se ninguém falar com ela. Corrida das torres: aparece quando o mapa está liberado e todas as torres ativas, e fica até ser aceita. Falar com ela abre o aceite (alvo, tempo, recompensa). A missão/corrida só começa ao aceitar. Recusar mantém a Caveira.
+- Se a corrida for aceita e o jogador sair pelo portal sem terminar, o bônus de corrida é invalidado (regra anterior mantida; sair com a Caveira ainda sem aceite não penaliza).
+- Testado no navegador (harness): oferta da missão, recusa (nada começa, não reabre parado), aceite após sair e voltar, risco recusado/aceito, Caveira da corrida só após todas as torres, aceite inicia a corrida. 21 testes unitários e build ok. NÃO testado: toque/celular, equilíbrio do tempo de 45 s, visual do sprite em todos os quadros.

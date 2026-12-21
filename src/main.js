@@ -180,6 +180,8 @@ function ligarMenus() {
   $('#btnOverRank').onclick = () => { salvarPontos().then(() => abrirRank(destaque)); };
   $('#btnFinalOk').onclick = mostrarPontuacao;
   $('#btnLojaSair').onclick = () => ui.fecharLoja();
+  $('#btnConfirmaSim').onclick = () => ui.responderConfirma(true);
+  $('#btnConfirmaNao').onclick = () => ui.responderConfirma(false);
   $('#btnAbout').onclick = () => abrir('about');
   ui.aoMudar = (tela) => {
     if (tela === 'about') sobre.iniciar();
@@ -234,7 +236,8 @@ function ligarMenus() {
 
   addEventListener('keydown', (e) => {
     if (e.repeat || (e.code !== 'Escape' && e.code !== 'KeyP') || e.target.type === 'text') return;
-    if (ui.tela === 'loja') ui.fecharLoja();
+    if (ui.tela === 'confirma') ui.responderConfirma(false); // Esc recusa
+    else if (ui.tela === 'loja') ui.fecharLoja();
     else if (ui.tela === 'pause') continuar();
     else if (['options', 'rank', 'about', 'tutorial'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' ? 'menu' : voltarPara);
     else if (!['upgrade', 'over', 'menu', 'final'].includes(ui.tela)) pausar();
@@ -258,6 +261,7 @@ async function iniciar() {
     carregarFolha('tower', 128),
     carregarFolha('barracks', 192),
     carregarFolha('archery', 192),
+    carregarFolha('caveira', 128),
     carregarFolha('monastery', 192),
     carregarFolha('arrow', 64),
     carregarFolha('tree', 192),
