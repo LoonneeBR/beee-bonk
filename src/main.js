@@ -11,7 +11,7 @@ import { criarSobre } from './about.js';
 
 const $ = (s) => document.querySelector(s);
 const canvas = $('#game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); // MSAA suaviza as bordas dos planos inclinados
 const cena = new THREE.Scene();
 cena.background = new THREE.Color(0x47abaf); // cor da água
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
@@ -19,7 +19,7 @@ const foco = new THREE.Vector3(20, 0, 17);
 let afastamento = 1;
 
 function redimensionar() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2.5));
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();

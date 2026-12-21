@@ -22,7 +22,8 @@ export async function carregarFolha(nome, largura) {
   procura: for (; base > 0; base--)
     for (let x = 0; x < w; x++) if (alfa[(base * w + x) * 4 + 3] > 200) break procura;
   const tex = new THREE.Texture(img);
-  tex.magFilter = tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter; // ampliando: pixel nítido
+  tex.minFilter = THREE.LinearFilter;  // reduzindo (celular, sprite 192px em ~100px): suaviza em vez de serrilhar
   tex.generateMipmaps = false;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
