@@ -142,3 +142,9 @@
 - Relato: o jogador tentou devolver a ovelha dourada na mina e nada aconteceu. Pela regra (pedido original) a entrega é no CURRAL, mas nada dizia isso depois de recrutá-la.
 - Agora, ao recrutar a dourada: banner "Leve a ovelha dourada ao CURRAL!" e seta dourada apontando o curral enquanto ela estiver na fila.
 - Testado (harness): recrutada, na mina nada acontece (esperado), no curral +1 dourada e a mina fecha. NÃO decidido: se a entrega também deve valer na mina.
+
+## 2026-12-21 — Trajeto do game over com progresso real
+- O pastor não fica mais parado na torre: anda, com animação, do centro da torre do território até a próxima (amarela→vermelha, vermelha→preta) conforme o progresso do território.
+- Progresso = média de 3 metas: melhorias compradas no comerciante (de 7), expansões do mapa (de 8) e melhorias coletadas entregando ovelhas (soma dos níveis / soma dos tetos). Função pura `progressoTerritorio` (`src/logic.js`) + `jogo.progresso()`; sem texto de %.
+- No território preto (último) ou ao vencer, o pastor fica na torre preta.
+- Testado: 22 testes unitários, build e game over no navegador (4 expansões → pastor avançou um trecho de ~1/6 do caminho). NÃO testado em celular.

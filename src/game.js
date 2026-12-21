@@ -1,7 +1,7 @@
 // Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
 import * as THREE from 'three';
 import { CFG, CAMPANHA, MELHORIAS, MAPA, REGIOES, PONTOS, MISSAO, MINA, CORRIDA } from './config.js';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult } from './logic.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult, progressoTerritorio } from './logic.js';
 import { Billboard, Rotulo, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
 
@@ -1536,6 +1536,15 @@ export function criarJogo(cena, ui, mundo) {
     get torres() { return torres; },
     get minas() { return minas; },
     get caveira() { return caveira; },
+    /** Progresso (0..1) no território atual, para o trajeto da tela final. */
+    progresso() {
+      return progressoTerritorio({
+        loja: MELHORIAS.filter((m) => estado.lojaComprou[m.id]).length, lojaMax: MELHORIAS.length,
+        expansoes: estado.expansoes, expansoesMax: Object.keys(REGIOES_INFO).length,
+        niveis: MELHORIAS.reduce((s, m) => s + (estado.niveis[m.id] ?? 0), 0),
+        niveisMax: MELHORIAS.reduce((s, m) => s + tetoMelhoria(m, bonusTeto()), 0),
+      });
+    },
     /** Um passo de simulação. Retorna true quando a partida acabou (derrota ou vitória). */
     passo(dt, inp) {
       estado.tempo += dt;

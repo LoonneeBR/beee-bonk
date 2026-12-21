@@ -207,9 +207,16 @@ export function criarUI() {
       // trajeto das 3 torres: feitas ficam acesas; o pastor aparece no território onde terminou
       const nos = [...document.querySelectorAll('#trajeto .no')], aqui = venceu ? nos.length - 1 : Math.min(e.territorio, nos.length - 1);
       nos.forEach((n, i) => { n.classList.toggle('feito', venceu || i < e.territorio); n.classList.toggle('aqui', i === aqui); });
-      const p = $('#trajetoPastor');
+      // o pastor anda do centro da torre atual até a próxima, conforme o progresso do território
+      const p = $('#trajetoPastor'), centro = (i) => ((i + 0.5) / nos.length) * 100;
+      const frac = venceu || aqui >= nos.length - 1 ? 0 : Math.min(1, Math.max(0, e.progressoTerr ?? 0));
+      const alvo = centro(aqui) + frac * (centro(aqui + 1) - centro(aqui));
       p.classList.toggle('morto', !venceu);
-      nos[aqui].append(p);
+      p.style.transition = 'none';
+      p.style.left = `${centro(aqui)}%`;
+      void p.offsetWidth; // reinicia a animação de caminhada
+      p.style.transition = '';
+      p.style.left = `${alvo}%`;
       const r = resumoPontos(e);
       $('#notaFim').textContent = `Nota ${r.nota} · combo máx. x${comboMult(e.comboMax)} · bônus x${r.mult.toLocaleString('pt-BR')}` + (r.bonusRisco || r.corridas ? `\nrisco +${Math.round(r.bonusRisco * 100)}% · corridas +${Math.round(r.corridas * PONTOS.corrida * 100)}%` : '');
       contar($('#pontosGrande'), pontos);

@@ -188,3 +188,12 @@ test('pontuação final = base x (1 + nota + vidas)', () => {
   assert.equal(r.total, 750);
   assert.equal(r.nota, 'S');
 });
+
+test('progresso do território: média das 3 metas, limitada entre 0 e 1', async () => {
+  const { progressoTerritorio } = await import('../src/logic.js');
+  const base = { lojaMax: 7, expansoesMax: 8, niveisMax: 20 };
+  assert.equal(progressoTerritorio({ ...base, loja: 0, expansoes: 0, niveis: 0 }), 0);
+  assert.equal(progressoTerritorio({ ...base, loja: 7, expansoes: 8, niveis: 20 }), 1);
+  assert.equal(progressoTerritorio({ ...base, loja: 7, expansoes: 0, niveis: 0 }).toFixed(3), '0.333');
+  assert.equal(progressoTerritorio({ ...base, loja: 99, expansoes: 99, niveis: 99 }), 1);
+});

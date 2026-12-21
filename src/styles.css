@@ -283,7 +283,7 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 #trajeto .feito .torre, #trajeto .aqui .torre { filter: none; }
 #trajeto .no small { padding: 0 8px; border-radius: 10px; background: var(--cor); color: #fff; font-weight: bold; font-size: 11px; opacity: .55; }
 #trajeto .feito small, #trajeto .aqui small { opacity: 1; }
-#trajetoPastor { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 38px; height: auto; z-index: 2; filter: drop-shadow(0 2px 0 #0004); }
+#trajetoPastor { position: absolute; top: 0; left: 50%; translate: -50% 0; transition: left 1.4s ease-out .4s; width: 38px; height: auto; z-index: 2; filter: drop-shadow(0 2px 0 #0004); }
 #trajetoPastor.morto { filter: grayscale(1) drop-shadow(0 2px 0 #0004); rotate: -14deg; }
 #over #stats { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 #over .stat { display: grid; justify-items: center; grid-template-columns: none; grid-template-rows: none; gap: 0; padding: 4px 2px; text-align: center; }

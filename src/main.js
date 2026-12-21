@@ -98,6 +98,7 @@ function terminar(venceu = false) {
   $('#nomeBox').hidden = !pendente;
   $('#nomeRank').value = dados.nome || window.VibeJam?.getPlayer?.()?.name || '';
   emPartida(false);
+  e.progressoTerr = jogo.progresso(); // posição do pastor entre as torres
   ui.fim(e, pontos, posicao, venceu);
   $('#btnReview').hidden = !window.VibeJam;
 }

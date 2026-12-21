@@ -104,6 +104,16 @@ export function notaFileira(fileira) {
 export const bonusVidas = (compras) => Math.max(0, Math.round((PONTOS.vidas.bonus - PONTOS.vidas.porCompra * compras) * 100) / 100);
 
 /** Detalhe da pontuação: base, multiplicador final e total (inteiro). */
+/**
+ * Quanto do território atual já foi cumprido (0 a 1): média de 3 metas —
+ * melhorias compradas no comerciante, expansões do mapa e melhorias coletadas entregando ovelhas.
+ * O pastor da tela final anda esse trecho entre a torre do território e a seguinte.
+ */
+export function progressoTerritorio({ loja, lojaMax, expansoes, expansoesMax, niveis, niveisMax }) {
+  const parte = (a, b) => (b > 0 ? Math.min(1, Math.max(0, a / b)) : 0);
+  return (parte(loja, lojaMax) + parte(expansoes, expansoesMax) + parte(niveis, niveisMax)) / 3;
+}
+
 export function resumoPontos(e) {
   const nota = notaFileira(e.fileiraMax ?? 0), bonusVida = bonusVidas(e.vidasCompradas ?? 0);
   const base = (e.salvos ?? 0) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor(e.tempo ?? 0);
