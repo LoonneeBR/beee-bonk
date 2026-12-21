@@ -77,3 +77,4 @@
 
 - HUD: o texto "Amarelo · Nv N" virou a torre na cor do território + "Nv N" (public/ui/torre_0..2.png, do pacote Tiny Swords). Visto no navegador (torre vermelha, Nv 3).
 - Fim de jogo: trajeto usa a torre de cada cor (amarela, vermelha, preta); as não alcançadas ficam esmaecidas.
+- Árvores coladas embaixo de paredões tinham o tronco "engolido" pelo penhasco (sprite inclinado para trás): `por()` em world.js agora empurra árvores/arbustos para o sul até haver folga ao norte. Visto no navegador em duas regiões; não varri todos os 8 terrenos.

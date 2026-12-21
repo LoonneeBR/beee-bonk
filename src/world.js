@@ -97,6 +97,15 @@ export function criarMundo(cena, folhaTiles) {
   // decoração (não bloqueia o movimento). Cada grupo pode ser removido: ilha base ou uma região.
   const decor = { base: [] };
   const por = (grupo, nome, x, z, escala) => {
+    // O sprite é inclinado para trás: árvore colada embaixo de um paredão tinha o tronco "engolido" pelo
+    // penhasco. Empurra para o sul até ter folga livre ao norte (mais folga para árvores, que são altas).
+    const folga = nome === 'tree' ? 2.2 : 0.9;
+    for (let i = 0; i < 12; i++) {
+      const h = alturaEm(MAPA, x, z) ?? 0;
+      const parede = [0.5, 1, folga].some((d) => (alturaEm(MAPA, x, z - d) ?? 0) > h + 0.3);
+      if (!parede) break;
+      z += 0.25;
+    }
     const y = alturaEm(MAPA, x, z) ?? 0;
     const b = new Billboard(nome, escala);
     b.mesh.position.set(x, y, z);
