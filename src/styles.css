@@ -183,3 +183,17 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 /* BOTÃO TELA CHEIA — canto superior direito, ao lado do pausar; altere posição/cor aqui */
 #btnTelaCheia { position: fixed; top: 8px; right: 68px; z-index: 30; width: 52px; height: 55px; padding-bottom: 6px; border: 0; background: url(/ui/square_blue.png) center / 100% 100%; font: bold 24px var(--fonte); color: var(--claro); cursor: var(--cursor); }
 #btnTelaCheia[hidden] { display: none; }
+
+/* HUD COMPACTO — celular (deitado ou em pé): contadores e barra de vida menores; ajuste os tamanhos aqui */
+@media (max-height: 520px), (max-width: 720px) {
+  #hud { top: 4px; left: 4px; }
+  #retrato { width: 56px; margin-right: -16px; }
+  #barra { width: 150px; height: 32px; border-width: 0 14px; border-image-width: 0 14px; }
+  #barraCheia, #barra::after { top: 6px; bottom: 8px; }
+  #barraTexto { inset: 4px 0 8px; font-size: 11px; }
+  #contadores { gap: 3px; margin: -4px 0 0 38px; flex-wrap: wrap; max-width: calc(100vw - 150px); }
+  .chip { min-width: 0; gap: 3px; padding: 0 4px; border-width: 5px; border-image-width: 5px; font-size: 12px; line-height: 1.1; }
+  .chip img { width: 15px; height: 15px; }
+  #chefeBox { top: 66px; }
+  #toast { top: 112px; }
+}
