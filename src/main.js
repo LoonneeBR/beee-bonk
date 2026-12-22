@@ -199,6 +199,19 @@ function ligarMenus() {
      Não existe no iPhone/Safari: lá o botão fica escondido. */
   const telaCheia = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
     ?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  /* ATALHOS DO NAVEGADOR: Ctrl+W/T/N só podem ser capturados em tela cheia (Keyboard Lock, Chrome/Edge);
+     com a trava, um toque em Esc pausa o jogo e segurar Esc sai da tela cheia. */
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement) navigator.keyboard?.lock?.().catch(() => {});
+    else navigator.keyboard?.unlock?.();
+  });
+  // fora da tela cheia: fechar/recarregar no meio da partida (ex.: Ctrl+W) pausa e pede confirmação
+  addEventListener('beforeunload', (e) => {
+    if (!rodando) return;
+    pausar();
+    e.preventDefault();
+    e.returnValue = '';
+  });
   if (document.fullscreenEnabled) {
     $('#btnTelaCheia').hidden = false;
     $('#btnTelaCheia').onclick = telaCheia;

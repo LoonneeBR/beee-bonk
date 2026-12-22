@@ -159,3 +159,10 @@
 ## 2026-12-22 — Combo à direita e novo estilo
 - Combo movido para a direita: etiqueta "COMBO", número inclinado com contorno grosso e brilho na cor do combo, selo "pontos ×N". Em telas baixas fica mais alto para não encostar no botão Bonk.
 - Testado: build e capturas em 1024x768 e 812x375. NÃO testado: celular real.
+
+## 2026-12-22 — Ctrl+W e atalhos do navegador
+- Causa: o impacto usa Ctrl, e Ctrl + W (andar) fecha a aba. Página comum não consegue bloquear Ctrl+W/T/N.
+- Durante a partida, fechar ou recarregar agora pausa o jogo e o navegador pede confirmação (`beforeunload`).
+- Em tela cheia, no Chrome/Edge, o teclado é travado (Keyboard Lock): os atalhos vêm para o jogo; Esc pausa, segurar Esc sai.
+- F1, F3 e F7 bloqueados; o texto da bênção agora cita C antes de Ctrl.
+- Testado: evento `beforeunload` (menu não pede, partida pede e pausa), testes e build. NÃO testado: diálogo real do navegador e a trava de teclado em tela cheia (exigem gesto de uma pessoa).

@@ -6,7 +6,9 @@ let pediuPulo = false, pediuLance = false, pediuDash = false, pediuImpacto = fal
 export function iniciarEntrada(canvas) {
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return; // digitando o nome ou ajustando volume
-    // atalhos do navegador atrapalham a partida (Ctrl+S salvar, Ctrl+P imprimir...). Ctrl+W/T/N o navegador não deixa bloquear.
+    // atalhos do navegador atrapalham a partida (Ctrl+S salvar, Ctrl+P imprimir...). Ctrl+W/T/N a página não bloqueia sozinha:
+    // main.js pede confirmação ao sair no meio da partida e, em tela cheia, trava o teclado (Chrome/Edge).
+    if (['F1', 'F3', 'F7'].includes(e.code)) e.preventDefault();
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !['KeyR', 'Equal', 'Minus', 'Digit0'].includes(e.code)) e.preventDefault();
     if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (e.repeat) return;

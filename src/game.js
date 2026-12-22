@@ -1245,7 +1245,7 @@ export function criarJogo(cena, ui, mundo) {
     if (bencaoDisponivel()) {
       if (!estado.dash) itens.push({ id: 'dash', nome: 'Bênção: Dash', desc: 'Shift / L: corrida curta que desvia de golpes. Só uma bênção por território!', custo: 0, icone: 'i_arrow' });
       if (!estado.pulo2) itens.push({ id: 'pulo2', nome: 'Bênção: Pulo duplo', desc: 'Pule de novo no ar. Só uma bênção por território!', custo: 0, icone: 'i_up' });
-      if (!estado.impacto) itens.push({ id: 'impacto', nome: 'Bênção: Impacto', desc: 'No ar, Ctrl: mergulha e empurra os inimigos para trás. Só uma bênção por território!', custo: 0, icone: 'i_hammer' });
+      if (!estado.impacto) itens.push({ id: 'impacto', nome: 'Bênção: Impacto', desc: 'No ar, C (ou Ctrl): mergulha e empurra os inimigos para trás. Só uma bênção por território!', custo: 0, icone: 'i_hammer' });
     }
     return itens;
   }
