@@ -155,3 +155,7 @@
 - **Pontos sobre o inimigo** abatido pelo pastor (torre não pontua, então não mostra). Valor base, antes do multiplicador final.
 - **Vida crítica** (1 ponto ou < 25%): tela avermelhada pulsando. **Dano:** vermelho forte, tremida da cena e "-1" sobre o pastor. Com "reduzir movimento", sem tremidas.
 - Testado: 23 testes, build, navegador (desktop, 812x375 e 375x812), game over sem sobras. NÃO testado: partida jogada por pessoa e celular real.
+
+## 2026-12-22 — Combo à direita e novo estilo
+- Combo movido para a direita: etiqueta "COMBO", número inclinado com contorno grosso e brilho na cor do combo, selo "pontos ×N". Em telas baixas fica mais alto para não encostar no botão Bonk.
+- Testado: build e capturas em 1024x768 e 812x375. NÃO testado: celular real.

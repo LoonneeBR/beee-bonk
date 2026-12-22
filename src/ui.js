@@ -68,7 +68,7 @@ export function criarUI() {
         caixa.style.setProperty('--tremor', vivo ? v.tremor : 0);
         caixa.classList.toggle('treme', vivo && v.tremor > 0);
         dizer('#comboN', vivo ? `${n}x` : `+${resumoCombo.pontos}`);
-        dizer('#comboHits', vivo ? `COMBO · pontos x${comboMult(n)}` : `pontos no combo ${n}x`);
+        dizer('#comboHits', vivo ? `pontos ×${comboMult(n)}` : `pontos no combo ${n}x`);
       }
       // cronômetros das missões (topo, centralizados); piscam em vermelho nos últimos 5 s
       const relogio = (id, ativo, texto) => {
