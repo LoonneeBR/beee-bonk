@@ -67,6 +67,7 @@ function mostrarPontuacao() {
 function emPartida(sim) {
   rodando = sim;
   $('#hud').hidden = !sim;
+  ui.avisosDePartida(sim);
   $('#btnPause').hidden = !sim;
   $('#touch').hidden = !sim || !$('#touch').dataset.ativo;
 }

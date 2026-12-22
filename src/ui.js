@@ -1,5 +1,5 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
-import { sortearMelhorias, comboMult, resumoPontos } from './logic.js';
+import { sortearMelhorias, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
 import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -35,7 +35,7 @@ function contar(campo, alvo) {
 }
 
 export function criarUI() {
-  let avisoFim, lojaApi = null, confirmaApi = null;
+  let avisoFim, lojaApi = null, confirmaApi = null, resumoCombo = null;
   const ui = {
     pausado: false,
     tela: 'capa',
@@ -55,17 +55,44 @@ export function criarUI() {
       $('#flock').textContent = rebanho;
       $('#bonks').textContent = e.bonks;
       $('#moedas').textContent = e.moedas;
-      // combo (a partir de 2 acertos seguidos) e missão: só tocam no DOM quando o texto muda
+      // textos e combo só tocam no DOM quando mudam
       const dizer = (id, texto) => { const n = $(id); if (n.textContent !== texto) n.textContent = texto; };
-      const combo = e.combo >= 2;
-      $('#combo').hidden = !combo;
-      if (combo) { dizer('#comboN', `COMBO x${comboMult(e.combo)}`); dizer('#comboHits', `${e.combo} acertos`); }
-      const cr = e.corrida?.estado === 'ativa' ? e.corrida : null;
-      $('#corrida').hidden = !cr;
-      if (cr) { dizer('#corridaTxt', `CORRIDA: ${cr.passou}/${cr.pontos.length} torres`); dizer('#corridaSub', `${Math.max(0, Math.ceil(cr.resta))}s · não saia pelo portal`); }
-      const m = e.missao;
-      $('#missao').hidden = !m;
-      if (m) { dizer('#missaoTxt', `Missão: ${m.feitas}/${m.alvo} ovelhas no curral`); dizer('#missaoSub', `${Math.max(0, Math.ceil(m.resta))}s · +${MISSAO.ouro} de ouro`); }
+      $('#perigo').hidden = !vidaCritica(e.vidas, e.vidaMax);
+      // combo (2+ acertos): número = acertos seguidos; embaixo, o multiplicador em vigor. Ao acabar, mostra o total ganho.
+      const caixa = $('#combo'), vivo = e.combo >= 2;
+      if (resumoCombo && performance.now() > resumoCombo.ate) resumoCombo = null;
+      caixa.hidden = !vivo && !resumoCombo;
+      if (!caixa.hidden) {
+        const n = vivo ? e.combo : resumoCombo.acertos, v = comboVisual(n);
+        caixa.style.setProperty('--cor', v.cor);
+        caixa.style.setProperty('--tremor', vivo ? v.tremor : 0);
+        caixa.classList.toggle('treme', vivo && v.tremor > 0);
+        dizer('#comboN', vivo ? `${n}x` : `+${resumoCombo.pontos}`);
+        dizer('#comboHits', vivo ? `COMBO · pontos x${comboMult(n)}` : `pontos no combo ${n}x`);
+      }
+      // cronômetros das missões (topo, centralizados); piscam em vermelho nos últimos 5 s
+      const relogio = (id, ativo, texto) => {
+        $(id).hidden = !ativo;
+        if (!ativo) return;
+        const s = Math.max(0, Math.ceil(ativo.resta));
+        dizer(id + 'Tempo', tempo(s));
+        dizer(id + 'Txt', texto);
+        $(id).classList.toggle('urgente', s <= 5);
+      };
+      const m = e.missao, cr = e.corrida?.estado === 'ativa' ? e.corrida : null;
+      relogio('#missao', m, m && `Missão: ${m.feitas}/${m.alvo} ovelhas · +${MISSAO.ouro} de ouro`);
+      relogio('#corrida', cr, cr && `Corrida: ${cr.passou}/${cr.pontos.length} torres · não saia pelo portal`);
+    },
+    /** O combo acabou: mostra por um instante quantos pontos ele rendeu. */
+    fimCombo(acertos, pontos) {
+      resumoCombo = { acertos, pontos, ate: performance.now() + 1800 };
+    },
+    /** Liga/desliga os avisos de partida (combo, cronômetros e vida crítica); somem em menus e no fim de jogo. */
+    avisosDePartida(sim) {
+      resumoCombo = null;
+      $('#combo').hidden = true;
+      $('#perigo').hidden = true;
+      $('#relogios').hidden = !sim;
     },
     /** Vinheta vermelha sutil nas laterais quando o pastor leva dano. */
     flashDano() {
@@ -73,6 +100,10 @@ export function criarUI() {
       d.classList.remove('flash');
       void d.offsetWidth; // reinicia a animação
       d.classList.add('flash');
+      const c = $('#game'); // treme a cena 3D
+      c.classList.remove('sacode');
+      void c.offsetWidth;
+      c.classList.add('sacode');
     },
     avisar(texto) {
       $('#toast').textContent = texto;

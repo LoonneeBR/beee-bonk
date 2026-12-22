@@ -37,7 +37,7 @@ export function criarJogo(cena, ui, mundo) {
   let pastor, trilha, mods, estado, curral = curralNo(0);
   // o risco (Arquearia) acelera as ondas até o fim da partida
   const ondaAtual = () => ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, { ...terr(), risco: estado.risco });
-  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], aneisCorrida = [], caveira = null, caveiraProx = 0;
+  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], aneisCorrida = [], caveira = null, caveiraProx = 0, flutuantes = [];
 
   const terr = () => CAMPANHA.territorios[estado.territorio];
   /** Nome da folha de sprite do inimigo no território atual (ex.: raider_run_y). */
@@ -209,6 +209,8 @@ export function criarJogo(cena, ui, mundo) {
     minas.forEach((m) => { cena.remove(m.b.mesh, m.s); m.b.descartar(); });
     minas = [];
     limparAneisCorrida();
+    flutuantes.forEach(removerFlutuante);
+    flutuantes = [];
     if (portal) removerPortal();
     if (chefe) { remover(chefe); chefe.rotulo.mesh.parent?.remove(chefe.rotulo.mesh); chefe.rotulo.descartar(); }
     ovelhas = [];
@@ -247,7 +249,7 @@ export function criarJogo(cena, ui, mundo) {
     estado = {
       tempo: 0, tempoTerr: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, vidaMax: CFG.coracoes, niveis: {}, nivel: 0,
       meta: CFG.metaMelhoria, onda: 4, recarga: 0, invencivel: 0, curralEspera: 0,
-      combo: 0, comboT: 0, comboMax: 0, abates: 0, pontosAbate: 0, douradas: 0, fileiraMax: 0, vidasCompradas: 0, missoes: 0, risco: 0, riscoTerr: 0, corrida: null, corridasFeitas: 0, corridaInvalida: false, corridaTerr: false, missao: null, missaoEm: acaso(...MISSAO.primeira),
+      combo: 0, comboT: 0, comboMax: 0, comboPontos: 0, abates: 0, pontosAbate: 0, douradas: 0, fileiraMax: 0, vidasCompradas: 0, missoes: 0, risco: 0, riscoTerr: 0, corrida: null, corridasFeitas: 0, corridaInvalida: false, corridaTerr: false, missao: null, missaoEm: acaso(...MISSAO.primeira),
       moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, loja: false, lojaTrava: false, lojaComprou: {},
     };
     pastor = ator('pawn_idle', CFG.inicio.x, CFG.inicio.z, 1, 0.35);
@@ -336,20 +338,47 @@ export function criarJogo(cena, ui, mundo) {
 
   /** Um acerto do pastor: sobe o combo (zera se ficar 3 s sem acertar ou levar dano) e pontua × combo. */
   function acerto() {
+    if (!estado.combo) estado.comboPontos = 0;
     estado.bonks++;
     estado.combo++;
     estado.comboT = PONTOS.janelaCombo;
     estado.comboMax = Math.max(estado.comboMax, estado.combo);
-    estado.pontosAbate += PONTOS.acerto * comboMult(estado.combo);
+    const pontos = PONTOS.acerto * comboMult(estado.combo);
+    estado.pontosAbate += pontos;
+    estado.comboPontos += pontos;
+    return pontos;
   }
   function premiarAbate(valor) {
     estado.abates++;
-    estado.pontosAbate += valor * comboMult(estado.combo);
+    const pontos = valor * comboMult(estado.combo);
+    estado.pontosAbate += pontos;
+    estado.comboPontos += pontos;
+    return pontos;
+  }
+  /** Fim do combo (tempo esgotado ou dano): avisa o total que ele rendeu. */
+  function fimCombo() {
+    if (estado.combo >= 2) ui.fimCombo(estado.combo, estado.comboPontos);
+    estado.combo = 0;
+  }
+
+  /** Texto que sobe e some (pontos sobre o inimigo, "-1" sobre o pastor). */
+  function flutuar(texto, x, y, z, cor, tamanho = 1) {
+    const r = new Rotulo(texto, cor);
+    r.plano.material.depthTest = false; // nunca fica escondido atrás do cenário
+    r.plano.renderOrder = 6;
+    r.mesh.scale.setScalar(tamanho);
+    r.mesh.position.set(x, y, z);
+    cena.add(r.mesh);
+    flutuantes.push({ r, resta: 1 });
+  }
+  function removerFlutuante(f) {
+    cena.remove(f.r.mesh);
+    f.r.descartar();
   }
 
   /** Empurra e fere um inimigo comum; solta moedas quando ele cai. Serve ao bonk e à torre. */
   /** `credito`: o abate vale pontos (bonk e bomba do pastor; a torre não pontua). */
-  function golpear(s, nx, nz, forca, dano = 1, credito = false) {
+  function golpear(s, nx, nz, forca, dano = 1, credito = false, doAcerto = 0) {
     s.vx = nx * CFG.empurrao * forca;
     s.vz = nz * CFG.empurrao * forca;
     s.vy = 4;
@@ -359,7 +388,10 @@ export function criarJogo(cena, ui, mundo) {
     if (s.vida <= 0 && !s.pagou) {
       s.pagou = true;
       soltarMoedas(s.x, s.z, s.y, s.grande ? CAMPANHA.moedas.grandao : CAMPANHA.moedas[s.tipo]);
-      if (credito) premiarAbate(s.grande ? PONTOS.abate.grandao : PONTOS.abate[s.tipo] ?? PONTOS.abate.raider);
+      if (credito) { // mostra o que este golpe rendeu (acerto + abate)
+        const pontos = doAcerto + premiarAbate(s.grande ? PONTOS.abate.grandao : PONTOS.abate[s.tipo] ?? PONTOS.abate.raider);
+        flutuar(`+${pontos}`, s.x, s.y + (s.grande ? 2.3 : 1.8), s.z, '#ffe45c');
+      }
     }
     efeito('dust', s.x, s.y, s.z, 1.6 * forca);
   }
@@ -367,15 +399,16 @@ export function criarJogo(cena, ui, mundo) {
   function bonk(s, o) {
     const f = forcaDoBonk(fila.length) * mods.forca;
     const m = Math.hypot(o.vx, o.vz) || 1;
-    acerto();
+    const pontos = acerto();
     som.bonk();
-    golpear(s, o.vx / m, o.vz / m, f, 1, true);
+    golpear(s, o.vx / m, o.vz / m, f, 1, true, pontos);
   }
 
   function dano(s) {
     if (estado.invencivel > 0 || estado.dashT > 0) return;
     estado.vidas--;
-    estado.combo = 0; // levar dano quebra o combo
+    fimCombo(); // levar dano quebra o combo
+    flutuar('-1', pastor.x, pastor.y + 2, pastor.z, '#ff4a3a', 1.4);
     estado.invencivel = CFG.invencivel;
     som.dano();
     ui.flashDano();
@@ -1437,7 +1470,7 @@ export function criarJogo(cena, ui, mundo) {
     ui.chefe(info);
     if (chefe.vida > 0) return;
     chefe.fase = 'morto';
-    premiarAbate(PONTOS.abate.chefe);
+    flutuar(`+${premiarAbate(PONTOS.abate.chefe)}`, chefe.x, chefe.y + 3, chefe.z, '#ffe45c', 1.6);
     efeito('explosao', chefe.x, chefe.y, chefe.z, 2.6);
     som.vitoria();
     soltarMoedas(chefe.x, chefe.z, chefe.y + 0.5, CAMPANHA.moedas.chefe);
@@ -1551,7 +1584,7 @@ export function criarJogo(cena, ui, mundo) {
       estado.tempoTerr += dt;
       estado.invencivel -= dt;
       estado.onda -= dt;
-      if ((estado.comboT -= dt) <= 0) estado.combo = 0; // 3 s sem acertar quebra o combo
+      if ((estado.comboT -= dt) <= 0 && estado.combo) fimCombo(); // 3 s sem acertar quebra o combo
       estado.fileiraMax = Math.max(estado.fileiraMax, fila.length);
       if (estado.onda <= 0) {
         const onda = ondaAtual();
@@ -1588,6 +1621,15 @@ export function criarJogo(cena, ui, mundo) {
           cena.remove(e.b.mesh);
           e.b.descartar();
           efeitos.splice(efeitos.indexOf(e), 1);
+        }
+      }
+      for (const f of [...flutuantes]) {
+        f.resta -= dt;
+        f.r.mesh.position.y += dt * 0.9;
+        f.r.plano.material.opacity = Math.min(1, f.resta * 2.5);
+        if (f.resta <= 0) {
+          removerFlutuante(f);
+          flutuantes.splice(flutuantes.indexOf(f), 1);
         }
       }
       ui.atualizar(estado, fila.length);

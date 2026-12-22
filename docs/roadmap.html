@@ -22,7 +22,7 @@
 <main>
   <h1>Bééé-Bonk</h1>
   <p>Jogo 2.5D para a Vibe Jam Dezembro 2026: o rebanho é a arma.</p>
-  <p><b>Status:</b> Fase 2 aguardando sua aprovação · <b>Próximo passo:</b> testar e aprovar; depois, Fase 3 (moedas).</p>
+  <p><b>Status:</b> em andamento (Fases 2 a 4 aguardando aprovação; 5 e 6 em andamento) · <b>Próximo passo:</b> jogar no computador e no celular, ajustar equilíbrio e HUD, conferir o envio (meta 26/12).</p>
   <p><b>Concluído: 14%</b> (só contam fases aprovadas; 7 fases de peso igual)</p>
   <progress value="1" max="7" aria-label="Fases aprovadas"></progress>
   <ol id="fases"></ol>
@@ -39,8 +39,8 @@
     ['2. Base e interface', 'AGUARDANDO APROVAÇÃO', 'Arqueiros, golpes, menu com Sobre, tutorial, barra de vida, curral que cresce, nome no ranking, colisão', 'Depende de: Fase 1', 'Evidência: 8 testes, build, robô jogador, telas'],
     ['3. Moedas e expansões', 'AGUARDANDO APROVAÇÃO', 'Moedas, 8 expansões de terreno (mosteiro, quartel e torres sorteados), comerciante, torre, dash, ovelha dourada', 'Depende de: Fase 2', 'Evidência: 15 testes, compras e loja simuladas no navegador'],
     ['4. Chefe, portal e territórios', 'AGUARDANDO APROVAÇÃO', 'Chefe lanceiro, portal, 3 territórios (amarelo, vermelho, preto), final com créditos', 'Depende de: Fase 3', 'Evidência: campanha completa simulada no navegador'],
-    ['5. Polimento', 'NÃO INICIADA', 'Efeitos, música, segredo do pato', 'Depende de: Fase 4', ''],
-    ['6. Publicação', 'NÃO INICIADA', 'SDK VibeJam, hospedagem, capa, envio (meta 26/12)', 'Depende de: sua conta e ID vj_', ''],
+    ['5. Polimento', 'EM ANDAMENTO', 'Eventos (mina, Caveira, risco, corrida), HUD de combo, cronômetros e pontos, dano e vida crítica; falta música e segredo do pato', 'Depende de: Fase 4', 'Evidência: 23 testes, build, telas no navegador'],
+    ['6. Publicação', 'EM ANDAMENTO', 'SDK VibeJam, hospedagem, ranking global, capa, envio (meta 26/12)', 'Depende de: sua conta e ID vj_', 'Evidência: SDK, repositório público, Vercel; capa e envio com você'],
     ['7. Ajustes por feedback', 'NÃO INICIADA', 'Balanceamento e correções permitidas', 'Depende de: Fase 6', ''],
   ];
   document.querySelector('#fases').innerHTML = fases.map(([nome, st, ...linhas]) =>

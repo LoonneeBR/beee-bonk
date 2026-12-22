@@ -1,9 +1,9 @@
 # ROADMAP — Bééé-Bonk
 
-**Status:** AGUARDANDO APROVAÇÃO (Fases 2, 3 e 4)
-**Próximo Passo:** você joga a campanha inteira (moedas, 4 expansões, comerciante, torre, dash, chefe, portal, 3 territórios, final) e aponta ajustes de equilíbrio; aprovando, começa a Fase 5 (polimento).
+**Status:** EM ANDAMENTO (Fases 2, 3 e 4 aguardando aprovação; 5 e 6 em andamento)
+**Próximo Passo:** você joga no computador e no celular e aponta ajustes de equilíbrio (missão da Caveira, corrida, risco) e do HUD novo; conferir o envio na VibeJam (meta 26/12).
 **% Concluído:** 14% (1 de 7 fases aprovada; pesos iguais)
-**Atualizado em:** 2026-12-20
+**Atualizado em:** 2026-12-22
 
 ## Objetivo
 Jogo de navegador 2.5D para a Vibe Jam Dezembro 2026: um pastor cujo rebanho é a arma.
@@ -27,8 +27,8 @@ JavaScript, Three.js, Vite. Arte Tiny Swords (Pixel Frog). Som sintetizado em We
 | 2. Base e interface | Arqueiros, golpes animados, dificuldade, menu (Jogar, Ranking, Opções, Sobre), tutorial em 3 cartões, barra de vida com retrato, curral que cresce, melhorias com limite, nome no fim da partida, ajuste de hitbox e colisão | Fase 1 | AGUARDANDO APROVAÇÃO | 8 testes; build; robô jogador; telas conferidas no navegador |
 | 3. Moedas e expansões | Inimigos soltam moedas; comprar 8 terrenos em volta da ilha; cada um traz um edifício sorteado a cada partida (mosteiro: dash e pulo duplo; quartel: ovelha-bomba; torres de arqueiro) | Fase 2 | AGUARDANDO APROVAÇÃO | 15 testes unitários; compras de 4 expansões, torre e dash simuladas no navegador; robô sem erros |
 | 4. Chefe, portal e territórios | Chefe lanceiro (estocada com investida) e barra grande com retrato; portal; territórios amarelo, vermelho e preto com buffs mantidos; final com cena das ovelhas e créditos | Fase 3 | AGUARDANDO APROVAÇÃO | Simulado no navegador: chefe com guarda/vulnerável, portal, 3 territórios, cena final; sem teste de equilíbrio por humano |
-| 5. Polimento | Efeitos, tremor de tela, música melhor, segredo do pato | Fase 4 | NÃO INICIADA | — |
-| 6. Publicação | SDK VibeJam, hospedagem HTTPS, capa 16:9, textos e créditos, envio | Conta e ID `vj_` (usuário) | NÃO INICIADA | — |
+| 5. Polimento | Efeitos, tremor de tela, música melhor, segredo do pato; eventos (mina e ovelha dourada, Caveira, risco, corrida), HUD de combo/cronômetros/pontos, vida crítica e dano | Fase 4 | EM ANDAMENTO | 23 testes unitários; build; telas conferidas no navegador; sem teste de equilíbrio por humano |
+| 6. Publicação | SDK VibeJam, hospedagem HTTPS, ranking global, capa 16:9, textos e créditos, envio | Conta e ID `vj_` (usuário) | EM ANDAMENTO | SDK no index.html; repositório público; Vercel; ranking global testado no servidor; envio e capa com o usuário (não conferidos aqui) |
 | 7. Ajustes por feedback | Balanceamento e correções permitidas | Fase 6 | NÃO INICIADA | — |
 
 Detalhes da campanha (Fases 3 e 4): `docs/game-design.md`.

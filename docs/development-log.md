@@ -148,3 +148,10 @@
 - Progresso = média de 3 metas: melhorias compradas no comerciante (de 7), expansões do mapa (de 8) e melhorias coletadas entregando ovelhas (soma dos níveis / soma dos tetos). Função pura `progressoTerritorio` (`src/logic.js`) + `jogo.progresso()`; sem texto de %.
 - No território preto (último) ou ao vencer, o pastor fica na torre preta.
 - Testado: 22 testes unitários, build e game over no navegador (4 expansões → pastor avançou um trecho de ~1/6 do caminho). NÃO testado em celular.
+
+## 2026-12-22 — HUD de combo, cronômetros, pontos e dano
+- **Combo:** grande, à esquerda no meio. O número é a quantidade de acertos seguidos; embaixo, o multiplicador em vigor (máx. x4... x5, regra de pontos inalterada). Cor verde→amarelo→laranja→vermelho e tremida a partir de 4, máxima em 10 (`COMBO_VISUAL` em `src/config.js`). Ao acabar, mostra por 1,8 s os pontos que rendeu.
+- **Topo central:** chefe, cronômetros da missão e da corrida (piscam nos últimos 5 s) e avisos empilhados, sem sobreposição.
+- **Pontos sobre o inimigo** abatido pelo pastor (torre não pontua, então não mostra). Valor base, antes do multiplicador final.
+- **Vida crítica** (1 ponto ou < 25%): tela avermelhada pulsando. **Dano:** vermelho forte, tremida da cena e "-1" sobre o pastor. Com "reduzir movimento", sem tremidas.
+- Testado: 23 testes, build, navegador (desktop, 812x375 e 375x812), game over sem sobras. NÃO testado: partida jogada por pessoa e celular real.

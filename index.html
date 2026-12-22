@@ -12,6 +12,8 @@
 <body>
   <canvas id="game"></canvas>
 
+  <!-- avisos na tela: vida crítica (atrás do HUD) e combo (esquerda, no meio) -->
+  <div id="perigo" aria-hidden="true" hidden></div>
   <div id="hud" hidden>
     <div id="vida">
       <img id="retrato" src="./ui/avatar.png" alt="Pastor">
@@ -22,13 +24,10 @@
       <span class="chip" title="Moedas: compre terrenos, torre e dash"><img src="./ui/i_coin.png" alt="Moedas"><b id="moedas">0</b></span>
             <span class="chip" title="Bonks"><img src="./ui/i_hammer.png" alt="Bonks"><b id="bonks">0</b></span>
     </div>
-    <!-- eventos: combo de acertos e missão aleatória (aparecem só quando ativos) -->
-    <div id="eventos">
-      <div id="combo" class="chip" hidden><b id="comboN">x2</b><small id="comboHits"></small></div>
-      <div id="corrida" class="chip" hidden><span><b id="corridaTxt"></b><small id="corridaSub"></small></span></div>
-      <div id="missao" class="chip" hidden><img src="./ui/g_idle.png" alt="Ouro"><span><b id="missaoTxt"></b><small id="missaoSub"></small></span></div>
-    </div>
   </div>
+  <div id="combo" role="status" hidden><b id="comboN">2x</b><small id="comboHits"></small></div>
+  <!-- TOPO: coluna central (chefe, cronômetros das missões e avisos), um abaixo do outro, sem sobrepor -->
+  <div id="topo">
   <div id="chefeBox" hidden>
     <div id="chefeNome"></div>
     <div id="chefeLinha">
@@ -36,11 +35,16 @@
       <img id="chefeRetrato" src="./ui/chefe_y.png" alt="Chefe">
     </div>
   </div>
+  <div id="relogios" hidden>
+    <div id="missao" class="relogio" hidden><b id="missaoTempo"></b><small id="missaoTxt"></small></div>
+    <div id="corrida" class="relogio" hidden><b id="corridaTempo"></b><small id="corridaTxt"></small></div>
+  </div>
+  <div id="toast" role="status"></div>
+  </div>
   <div id="banner" role="status"></div>
   <button id="btnPause" type="button" aria-label="Pausar" hidden>II</button>
   <button id="btnTelaCheia" type="button" aria-label="Tela cheia" hidden>⛶</button>
   <div id="dano" aria-hidden="true"></div>
-  <div id="toast" role="status"></div>
 
   <div id="touch" hidden>
     <div id="stick"><i></i></div>

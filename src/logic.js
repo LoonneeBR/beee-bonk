@@ -1,5 +1,5 @@
 // Regras puras (sem DOM nem Three.js), para poderem ser testadas com node --test.
-import { CURRAL, MELHORIAS, CAMPANHA, PONTOS } from './config.js';
+import { CURRAL, MELHORIAS, CAMPANHA, PONTOS, COMBO_VISUAL } from './config.js';
 
 /** Altura do terreno em (x,z); null significa água. */
 export function alturaEm(mapa, x, z) {
@@ -93,6 +93,25 @@ export function limparNome(s) {
 
 /** Multiplicador do combo para N acertos seguidos (1 a 5). */
 export const comboMult = (n) => (PONTOS.combo.find(([de]) => n >= de) ?? [0, 1])[1];
+
+/** Cor (hex) e força da tremida (0..1) do indicador de combo com `n` acertos seguidos. */
+export function comboVisual(n) {
+  const { cores, tremeDe, maximo } = COMBO_VISUAL;
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const i = cores.findIndex(([de]) => n < de);
+  let cor;
+  if (i === 0) cor = cores[0][1];
+  else if (i < 0) cor = cores.at(-1)[1];
+  else {
+    const [de, a] = cores[i - 1], [ate, b] = cores[i], k = (n - de) / (ate - de), x = rgb(a), y = rgb(b);
+    cor = '#' + x.map((v, j) => Math.round(v + (y[j] - v) * k).toString(16).padStart(2, '0')).join('');
+  }
+  const tremor = n < tremeDe ? 0 : Math.min(1, (n - tremeDe + 1) / (maximo - tremeDe + 1));
+  return { cor, tremor };
+}
+
+/** Vida crítica: 1 ponto de vida ou menos de 25% do máximo. */
+export const vidaCritica = (vidas, max) => vidas > 0 && (vidas <= 1 || vidas / max < 0.25);
 
 /** Nota (S/A/B/C) e bônus pela maior fileira de ovelhas; sem nota = '-'. */
 export function notaFileira(fileira) {

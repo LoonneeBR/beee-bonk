@@ -90,6 +90,13 @@ export const PONTOS = {
 // alvo: sorteio de ovelhas pedidas; tempo = alvo x segPorOvelha + folga (ex.: 15 ovelhas em 30 s).
 export const MISSAO = { ouro: 40, alvo: [12, 15], segPorOvelha: 2, folga: 0, primeira: [40, 65], intervalo: [50, 80] };
 
+// Visual do indicador de combo (pelo nº de acertos seguidos): cores e a partir de quando treme.
+export const COMBO_VISUAL = {
+  cores: [[2, '#35c435'], [5, '#ffd61f'], [7, '#ff8a1a'], [10, '#e8241c']], // [acertos, cor]; entre eles a cor faz transição
+  tremeDe: 4,  // primeiro nº de acertos que treme (bem de leve)
+  maximo: 10,  // a partir daqui, tremida no máximo
+};
+
 // Corrida: com o mapa todo liberado, passe por todas as torres aliadas antes do tempo acabar.
 export const CORRIDA = { minTorres: 3, raio: 1.3, folga: 6, fator: 1.5 };
 
