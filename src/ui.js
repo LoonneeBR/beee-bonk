@@ -5,7 +5,7 @@ import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
-const TELAS = ['capa', 'menu', 'confirma', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over'];
+const TELAS = ['capa', 'menu', 'confirma', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over', 'territorio'];
 const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Nível das melhorias em barrinhas: cheias = nível atual, vazias = o que falta até o máximo. */
@@ -231,6 +231,32 @@ export function criarUI() {
       ui.pausado = false;
       ui.mostrar(null);
       (sim ? api.aceitar : api.recusar)?.();
+    },
+    /** Chegada a um território novo. O botão só libera depois de um instante, para ninguém pular sem querer. */
+    novoTerritorio({ nome, cor, torre, fita, sub, perigos }) {
+      $('#territorio').style.setProperty('--cor', cor);
+      $('#terrTitulo').className = `fita ${fita}`;
+      $('#terrTitulo').textContent = `Território ${nome}`;
+      // trilha: o pastor sai da torre anterior e caminha até a nova, que acende quando ele chega
+      const nos = [...document.querySelectorAll('#terrTrajeto .no')], p = $('#terrTrajeto .trajeto-pastor');
+      const centro = (i) => ((i + 0.5) / nos.length) * 100;
+      const marcar = (aqui) => nos.forEach((n, i) => { n.classList.toggle('feito', i < aqui); n.classList.toggle('aqui', i === aqui); });
+      marcar(torre - 1);
+      p.style.transition = 'none';
+      p.style.left = `${centro(torre - 1)}%`;
+      setTimeout(() => { p.style.transition = ''; p.style.left = `${centro(torre)}%`; }, 900);
+      setTimeout(() => marcar(torre), 2500);
+      $('#terrSub').textContent = sub;
+      $('#terrLista').replaceChildren(...perigos.map((texto) => Object.assign(document.createElement('li'), { textContent: texto })));
+      const botao = $('#btnTerr');
+      botao.disabled = true;
+      ui.pausado = true;
+      ui.mostrar('territorio');
+      setTimeout(() => { botao.disabled = false; }, 2000);
+      botao.onclick = () => {
+        ui.pausado = false;
+        ui.mostrar(null);
+      };
     },
     fecharLoja() {
       if (ui.tela !== 'loja') return;

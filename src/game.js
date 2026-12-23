@@ -315,7 +315,24 @@ export function criarJogo(cena, ui, mundo) {
     trilha = [{ x: pastor.x, z: pastor.z }];
     povoar();
     som.nivel();
-    ui.banner(`Território ${terr().nome}`, terr().cor);
+    anunciarTerritorio();
+  }
+  /** Cartaz de chegada (jogo pausado): deixa claro que é um território novo, mais difícil, e não um recomeço. */
+  function anunciarTerritorio() {
+    const n = estado.territorio, t = terr();
+    ui.novoTerritorio({
+      nome: t.nome,
+      cor: t.cor,
+      torre: n,
+      fita: n === 1 ? '' : 'fita-azul',
+      sub: `Território ${n + 1} de ${CAMPANHA.territorios.length}: a dificuldade aumentou!`,
+      perigos: [
+        `Inimigos aguentam ${n + 1} golpes`,
+        `Eles correm ${Math.round((t.vel - 1) * 100)}% mais rápido`,
+        'Mais inimigos, mais arqueiros e mais grandões',
+        'O chefe está mais forte e se cansa por menos tempo',
+      ],
+    });
   }
 
   /* ---------- arremesso e golpes ---------- */

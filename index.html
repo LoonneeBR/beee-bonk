@@ -181,6 +181,24 @@
     </div>
   </section>
 
+  <!-- NOVO TERRITÓRIO: anuncia a mudança de mapa e o que ficou mais difícil -->
+  <section class="tela" id="territorio" hidden>
+    <h2 class="fita" id="terrTitulo">Território</h2>
+    <div class="painel papel">
+      <!-- o pastor anda da torre anterior até a nova -->
+      <div id="terrTrajeto" class="trajeto" aria-hidden="true">
+        <div class="no" style="--cor:#f2c230"><i class="torre"></i><small>Amarelo</small></div>
+        <div class="no" style="--cor:#e0453a"><i class="torre"></i><small>Vermelho</small></div>
+        <div class="no" style="--cor:#3a3a46"><i class="torre"></i><small>Preto</small></div>
+        <img class="trajeto-pastor" src="./ui/avatar.png" alt="">
+      </div>
+      <p id="terrSub"></p>
+      <ul id="terrLista"></ul>
+      <p class="terr-levo">Você mantém melhorias, moedas e habilidades. O terreno recomeça pela ilha inicial.</p>
+      <button id="btnTerr" class="botao" type="button">Continuar</button>
+    </div>
+  </section>
+
   <section class="tela" id="final" hidden>
     <h2 class="fita fita-amarela">Todas as ovelhas resgatadas!</h2>
     <div class="painel moldura"><canvas id="finalCanvas"></canvas></div>
@@ -194,11 +212,11 @@
         <p id="recorde" hidden></p>
         <div id="placar"><small>PONTOS</small><b id="pontosGrande">0</b><em id="notaFim"></em></div>
         <!-- trajeto: 3 torres (amarelo, vermelho, preto); o pastor fica onde a partida terminou -->
-        <div id="trajeto" aria-label="Território onde a partida terminou">
+        <div id="trajeto" class="trajeto" aria-label="Território onde a partida terminou">
           <div class="no" style="--cor:#f2c230"><i class="torre"></i><small>Amarelo</small></div>
           <div class="no" style="--cor:#e0453a"><i class="torre"></i><small>Vermelho</small></div>
           <div class="no" style="--cor:#3a3a46"><i class="torre"></i><small>Preto</small></div>
-          <img id="trajetoPastor" src="./ui/avatar.png" alt="Pastor">
+          <img id="trajetoPastor" class="trajeto-pastor" src="./ui/avatar.png" alt="Pastor">
         </div>
         <div id="stats">
           <div class="stat"><img src="./ui/i_sheep.png" alt=""><b id="stSalvos">0</b><small>salvas</small></div>

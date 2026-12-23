@@ -206,3 +206,9 @@
 - `src/letreiro.js`: letra em pixel art desenhada em código, usada no combo, nos pontos sobre os inimigos e no placar.
 - Placar de pontos no HUD (pontos ganhos + bônus que multiplica no fim).
 - Testes: 25 passaram; build ok. Telas conferidas no navegador em 1024x768, 740x360 e 375x812 (sem aparelho real nem partida jogada).
+
+## 2026-12-23 — Chegada a um novo território
+- Cartaz (jogo pausado) ao atravessar o portal: território e cor, trilha das torres com o pastor andando até a nova, o que ficou mais difícil e o que o jogador mantém.
+- Botão "Continuar" libera após 2 s; Esc não pula o cartaz.
+- A trilha das torres virou a classe `.trajeto`, usada também no fim de jogo.
+- Testes: 25 passaram; build ok. Fluxo do portal conferido no navegador (amarelo → vermelho, estado forçado) em 1024x768, 740x360 e 375x812. Chegada ao preto não foi aberta.

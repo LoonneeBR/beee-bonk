@@ -276,16 +276,16 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 .carta:disabled { filter: grayscale(.7) brightness(.88); }
 
 /* FIM DE JOGO (versão final): sem rolagem. Trajeto das 3 torres + estatísticas compactas */
-#trajeto { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
-#trajeto .no { position: relative; display: grid; justify-items: center; gap: 2px; padding-top: 34px; }
-#trajeto .no::after { content: ""; position: absolute; top: 66px; left: 50%; width: 100%; border-top: 4px dashed #7a5a3a; z-index: 0; }
-#trajeto .no:last-of-type::after { display: none; }
-#trajeto .torre { position: relative; z-index: 1; width: 30px; height: 56px; background: url(/sprites/tower.png) center / contain no-repeat; image-rendering: pixelated; filter: grayscale(1) brightness(.75); }
-#trajeto .feito .torre, #trajeto .aqui .torre { filter: none; }
-#trajeto .no small { padding: 0 8px; border-radius: 10px; background: var(--cor); color: #fff; font-weight: bold; font-size: 11px; opacity: .55; }
-#trajeto .feito small, #trajeto .aqui small { opacity: 1; }
-#trajetoPastor { position: absolute; top: 0; left: 50%; translate: -50% 0; transition: left 1.4s ease-out .4s; width: 38px; height: auto; z-index: 2; filter: drop-shadow(0 2px 0 #0004); }
-#trajetoPastor.morto { filter: grayscale(1) drop-shadow(0 2px 0 #0004); rotate: -14deg; }
+.trajeto { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.trajeto .no { position: relative; display: grid; justify-items: center; gap: 2px; padding-top: 34px; }
+.trajeto .no::after { content: ""; position: absolute; top: 66px; left: 50%; width: 100%; border-top: 4px dashed #7a5a3a; z-index: 0; }
+.trajeto .no:last-of-type::after { display: none; }
+.trajeto .torre { position: relative; z-index: 1; width: 30px; height: 56px; background: url(/sprites/tower.png) center / contain no-repeat; image-rendering: pixelated; filter: grayscale(1) brightness(.75); }
+.trajeto .feito .torre, .trajeto .aqui .torre { filter: none; }
+.trajeto .no small { padding: 0 8px; border-radius: 10px; background: var(--cor); color: #fff; font-weight: bold; font-size: 11px; opacity: .55; }
+.trajeto .feito small, .trajeto .aqui small { opacity: 1; }
+.trajeto-pastor { position: absolute; top: 0; left: 50%; translate: -50% 0; transition: left 1.4s ease-out .4s; width: 38px; height: auto; z-index: 2; filter: drop-shadow(0 2px 0 #0004); }
+.trajeto-pastor.morto { filter: grayscale(1) drop-shadow(0 2px 0 #0004); rotate: -14deg; }
 #over #stats { grid-template-columns: repeat(4, 1fr); gap: 4px; }
 #over .stat { display: grid; justify-items: center; grid-template-columns: none; grid-template-rows: none; gap: 0; padding: 4px 2px; text-align: center; }
 #over .stat img { grid-row: auto; width: 22px; height: 22px; }
@@ -298,7 +298,7 @@ html, body, canvas, #capa, button, .botao, #btnPause, .moldura canvas, #lojaIten
 #over .par .botao { flex: 1; min-width: 0; }
 #over #pontosGrande { font-size: 50px; }
 @media (max-width: 520px) and (min-height: 521px) { #over .painel { gap: 8px; } #over #pontosGrande { font-size: 54px; } }
-@media (max-height: 520px) { #over #pontosGrande { font-size: 40px; } #trajeto .no { padding-top: 28px; } #trajeto .no::after { top: 58px; } #trajeto .torre { height: 44px; width: 24px; } #trajetoPastor { width: 30px; } #over .botao, #over .botao.grande { width: auto; } #over .par .botao, #over #btnAgain { width: 100%; } }
+@media (max-height: 520px) { #over #pontosGrande { font-size: 40px; } .trajeto .no { padding-top: 28px; } .trajeto .no::after { top: 58px; } .trajeto .torre { height: 44px; width: 24px; } .trajeto-pastor { width: 30px; } #over .botao, #over .botao.grande { width: auto; } #over .par .botao, #over #btnAgain { width: 100%; } }
 
 /* DANO: vinheta vermelha sutil nas laterais (cor e intensidade: altere o box-shadow) */
 /* DANO E VIDA CRÍTICA — ajuste a força do vermelho aqui */
@@ -321,11 +321,11 @@ canvas.sacode { animation: sacode .4s linear; }
 /* HUD: torre colorida do território (substitui o texto "Amarelo") */
 
 /* TRAJETO DO FIM DE JOGO: cada território com a sua torre colorida (ainda não alcançadas ficam esmaecidas) */
-#trajeto .no:nth-child(1) .torre { background-image: url(/ui/torre_0.png); }
-#trajeto .no:nth-child(2) .torre { background-image: url(/ui/torre_1.png); }
-#trajeto .no:nth-child(3) .torre { background-image: url(/ui/torre_2.png); }
-#trajeto .torre { filter: opacity(.55); }
-#trajeto .feito .torre, #trajeto .aqui .torre { filter: none; }
+.trajeto .no:nth-child(1) .torre { background-image: url(/ui/torre_0.png); }
+.trajeto .no:nth-child(2) .torre { background-image: url(/ui/torre_1.png); }
+.trajeto .no:nth-child(3) .torre { background-image: url(/ui/torre_2.png); }
+.trajeto .torre { filter: opacity(.55); }
+.trajeto .feito .torre, .trajeto .aqui .torre { filter: none; }
 
 /* LOJAS EM GRADE (sem rolagem): monge = 3 cards lado a lado; comerciante = cards compactos */
 #loja .painel { max-width: min(96vw, 720px); }
@@ -426,3 +426,20 @@ input { user-select: text; -webkit-user-select: text; }
 @media (max-height: 520px) { #placar { top: 6px; right: 148px; } #combo { top: 37%; } }
 /* celular em pé: chefe, cronômetros e avisos começam abaixo do placar */
 @media (max-width: 720px) and (min-height: 521px) { #topo { top: 102px; } }
+
+/* NOVO TERRITÓRIO — --cor é a cor do território (vem do jogo); mude a animação de chegada aqui */
+#territorio { background: radial-gradient(circle, color-mix(in srgb, var(--cor) 55%, #0006), #06141ce6); animation: terrFundo .5s ease-out; }
+#territorio .fita { animation: terrFita .6s cubic-bezier(.2, 1.5, .4, 1) .15s backwards; }
+#territorio .painel { gap: 8px; animation: terrPainel .5s ease-out .4s backwards; }
+#terrTrajeto .trajeto-pastor { transition: left 1.6s ease-in-out; }
+#terrTrajeto .aqui .torre { animation: terrTorre .6s cubic-bezier(.3, 1.8, .5, 1); filter: drop-shadow(0 0 10px var(--cor)); }
+#terrSub { margin: 0; font-weight: bold; font-size: 19px; color: #b3261e; }
+#terrLista { margin: 0; padding-left: 20px; text-align: left; font-weight: bold; font-size: 15px; line-height: 1.5; }
+.terr-levo { margin: 0; font-size: 13px; }
+#btnTerr:disabled { filter: grayscale(1); opacity: .6; }
+@keyframes terrFundo { from { opacity: 0; } }
+@keyframes terrFita { from { opacity: 0; transform: translateY(-120px) scale(1.6); } }
+@keyframes terrPainel { from { opacity: 0; transform: translateY(40px); } }
+@keyframes terrTorre { from { transform: scale(.6); } }
+@media (max-height: 520px) { #terrSub { font-size: 15px; } #terrLista { font-size: 12px; line-height: 1.35; } .terr-levo { font-size: 11px; } #territorio .painel { gap: 4px; } #territorio .fita { height: 60px; line-height: 44px; font-size: 24px; } }
+@media (prefers-reduced-motion: reduce) { #territorio, #territorio * { animation: none !important; } }

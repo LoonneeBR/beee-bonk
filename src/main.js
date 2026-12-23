@@ -277,7 +277,7 @@ function ligarMenus() {
     else if (ui.tela === 'loja') ui.fecharLoja();
     else if (ui.tela === 'pause') continuar();
     else if (['options', 'rank', 'about', 'tutorial'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' ? 'menu' : voltarPara);
-    else if (!['upgrade', 'over', 'menu', 'final'].includes(ui.tela)) pausar();
+    else if (!['upgrade', 'over', 'menu', 'final', 'territorio'].includes(ui.tela)) pausar();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 }
