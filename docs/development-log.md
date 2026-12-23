@@ -171,3 +171,7 @@
 - Perna de mola, Ímã de moedas e Lã elástica usam as imagens enviadas pelo usuário (`public/ui/up_*.png`, fundo removido, 128 px).
 - Textos ajustados. A Perna de mola passou a dar +10% de ALTURA por nível (antes +10% de velocidade do pulo, cerca de +21% de altura).
 - Testado: 23 testes, build, loja no navegador (ícones carregam). NÃO testado: pulo em partida.
+
+## 2026-12-22 — Ícone do Curral maior
+- "Curral maior" usa a imagem enviada pelo usuário (`public/ui/up_curral.png`, fundo removido, 128 px).
+- Testado: 23 testes, build, carta de melhoria no navegador.
