@@ -195,7 +195,7 @@
 ## 2026-12-23 — Interação com E, antimorte, contador de ovelhas e missão de combo
 - Construções, placas, Caveira e portal mostram um círculo de alcance; só agem com E (botão Usar no toque). Curral, torres da corrida e mina seguem automáticos.
 - Minas: chance 25% por terreno e no máximo 1 por território.
-- Caveira também pede combo (8 a 12 acertos seguidos em 60 s).
+- Caveira também pede combo em 60 s (5 a 7 acertos no amarelo, 7 a 10 no vermelho, 9 a 12 no preto).
 - Antimorte: na última vida, uma ovelha comum da fila morre no lugar do pastor. Ela sai da contagem de salvas (-10 pontos cada, pela própria fórmula; servidor inalterado) e nasce outra no pasto.
 - HUD: salvas / total para encher o curral do território, com as perdidas em vermelho.
 - Testes: 25 passaram; build ok; no navegador (roteiro, quadros avançados à mão): E, loja, monge, torre, risco, portal, antimorte, missão de combo, tela final, telas 375x812 e 740x360. Não testado em aparelho real nem em partida jogada.

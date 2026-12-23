@@ -1152,7 +1152,7 @@ export function criarJogo(cena, ui, mundo) {
       }
     } else if (!estado.rebanhoSalvo && (estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe && !caveira) {
       const tipo = Math.random() < MISSAO_COMBO.chance ? 'combo' : 'ovelhas';
-      const faixa = tipo === 'combo' ? MISSAO_COMBO.alvo : MISSAO.alvo;
+      const faixa = tipo === 'combo' ? MISSAO_COMBO.alvo[estado.territorio] : MISSAO.alvo;
       criarCaveira({ tipo, alvo: Math.round(acaso(faixa[0], faixa[1])) }); // a Caveira oferece; o jogador aceita
     }
   }

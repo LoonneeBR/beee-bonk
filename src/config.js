@@ -92,7 +92,7 @@ export const PONTOS = {
 export const MISSAO = { ouro: 40, alvo: [12, 15], segPorOvelha: 2, folga: 0, primeira: [40, 65], intervalo: [50, 80] };
 
 // Outra missão da Caveira: emendar N acertos seguidos antes do tempo acabar.
-export const MISSAO_COMBO = { alvo: [8, 12], tempo: 60, chance: 0.5 }; // chance de a Caveira pedir combo em vez de ovelhas
+export const MISSAO_COMBO = { alvo: [[5, 7], [7, 10], [9, 12]], tempo: 60, chance: 0.5 }; // alvo por território; chance = quantas ofertas são de combo
 
 // Raio (em tiles) do círculo de interação: dentro dele, E (ou o botão Usar) interage.
 export const ALCANCE = { placa: 1.2, loja: 1.8, caveira: 1.4, portal: 1.7 };
