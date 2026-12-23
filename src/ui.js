@@ -1,5 +1,5 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
-import { sortearMelhorias, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
+import { sortearMelhorias, tetoMelhoria, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
 import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -111,8 +111,8 @@ export function criarUI() {
       avisoFim = setTimeout(() => { $('#toast').textContent = ''; }, 1600);
     },
     /** Retorna false quando todas as melhorias já estão no máximo. */
-    oferecerMelhoria(niveis, aplicar, bonus = 0) {
-      const opcoes = sortearMelhorias(niveis, Math.random, bonus);
+    oferecerMelhoria(niveis, aplicar, territorio = 0) {
+      const opcoes = sortearMelhorias(niveis, Math.random, territorio);
       if (!opcoes.length) return false;
       $('#cards').replaceChildren(...opcoes.map((m) => {
         const b = document.createElement('button'), img = new Image(), meio = el('span', m.nome);
@@ -122,7 +122,7 @@ export function criarUI() {
         img.src = `./ui/${m.icone}.png`;
         img.alt = '';
         meio.append(el('small', m.desc));
-        b.append(img, meio, barrinhas(nivel, m.max + bonus)); // nível atual (começa em 0)
+        b.append(img, meio, barrinhas(nivel, tetoMelhoria(m, territorio))); // nível atual (começa em 0)
         b.onclick = () => {
           aplicar(m.id);
           ui.mostrar(null);

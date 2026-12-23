@@ -72,12 +72,14 @@ export function curralNo(nivel) {
   return { x: CURRAL.cx - lado / 2, z: CURRAL.cz - lado / 2, w: lado, d: lado };
 }
 
-/** Até 3 melhorias que ainda não chegaram ao limite. */
-/** Nível máximo de uma melhoria; cada território atravessado soma `bonus`. */
-export const tetoMelhoria = (m, bonus = 0) => m.max + bonus;
+/** Nível máximo de uma melhoria até o território atual (0 = primeiro): fatia do total da campanha. */
+export const tetoMelhoria = (m, territorio = 0) =>
+  Math.round((m.max * Math.min(territorio + 1, CAMPANHA.territorios.length)) / CAMPANHA.territorios.length);
 
-export function sortearMelhorias(niveis, sorte = Math.random, bonus = 0) {
-  const livres = MELHORIAS.filter((m) => (niveis[m.id] ?? 0) < tetoMelhoria(m, bonus));
+/** Até 3 melhorias que ainda não chegaram ao limite. */
+
+export function sortearMelhorias(niveis, sorte = Math.random, territorio = 0) {
+  const livres = MELHORIAS.filter((m) => (niveis[m.id] ?? 0) < tetoMelhoria(m, territorio));
   for (let i = livres.length - 1; i > 0; i--) {
     const j = Math.floor(sorte() * (i + 1));
     [livres[i], livres[j]] = [livres[j], livres[i]];

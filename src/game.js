@@ -758,7 +758,7 @@ export function criarJogo(cena, ui, mundo) {
   const rotuloCurral = new Rotulo('', '#ffd23f');
   rotuloCurral.mesh.scale.setScalar(1.35); // placa um pouco maior que as de compra
   cena.add(rotuloCurral.mesh);
-  const curralCheio = () => MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, bonusTeto()));
+  const curralCheio = () => MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, estado.territorio));
   /** Melhorias no máximo e mapa todo liberado: nada mais surge e o portal do chefe abre. */
   function conferirRebanho() {
     if (estado.rebanhoSalvo || estado.expansoes < Object.keys(REGIOES_INFO).length || !curralCheio()) return;
@@ -803,7 +803,7 @@ export function criarJogo(cena, ui, mundo) {
       estado.metaAnterior = estado.meta;
       estado.meta = proximaMeta(estado.meta, estado.nivel);
       som.nivel();
-      if (!ui.oferecerMelhoria(estado.niveis, aplicarMelhoria, bonusTeto())) estado.vidas = estado.vidaMax; // tudo no máximo: cura
+      if (!ui.oferecerMelhoria(estado.niveis, aplicarMelhoria, estado.territorio)) estado.vidas = estado.vidaMax; // tudo no máximo: cura
     }
   }
 
@@ -875,9 +875,6 @@ export function criarJogo(cena, ui, mundo) {
     if (def.papel === 'torre') return CAMPANHA.custoTorre + 2 * torres.length;
     return CAMPANHA.custoBomba;
   }
-
-  /** Teto extra das melhorias: +1 por portal atravessado. */
-  const bonusTeto = () => estado.territorio * CAMPANHA.tetoPorTerritorio;
 
   function comprarPonto(p, custo) {
     estado.moedas -= custo;
@@ -1310,7 +1307,7 @@ export function criarJogo(cena, ui, mundo) {
       itens.push({ id: 'cura', nome: 'Ensopado quente', desc: 'Recupera 1 coração', custo: CAMPANHA.custoCura, icone: 'i_meat' });
     }
     for (const m of MELHORIAS) {
-      const nivel = estado.niveis[m.id] ?? 0, teto = tetoMelhoria(m, bonusTeto());
+      const nivel = estado.niveis[m.id] ?? 0, teto = tetoMelhoria(m, estado.territorio);
       if (nivel < teto && !estado.lojaComprou[m.id]) itens.push({ id: m.id, nome: m.nome, desc: m.desc, custo: CAMPANHA.custoMelhoria, icone: m.icone, nivel, max: teto });
     }
     return itens;
@@ -1615,11 +1612,14 @@ export function criarJogo(cena, ui, mundo) {
     get caveira() { return caveira; },
     /** Progresso (0..1) no território atual, para o trajeto da tela final. */
     progresso() {
+      // níveis: conta só a fatia deste território (os anteriores já vêm cheios pelo portal)
+      const soma = (t) => (t < 0 ? 0 : MELHORIAS.reduce((s, m) => s + tetoMelhoria(m, t), 0));
+      const antes = soma(estado.territorio - 1);
       return progressoTerritorio({
         loja: MELHORIAS.filter((m) => estado.lojaComprou[m.id]).length, lojaMax: MELHORIAS.length,
         expansoes: estado.expansoes, expansoesMax: Object.keys(REGIOES_INFO).length,
-        niveis: MELHORIAS.reduce((s, m) => s + (estado.niveis[m.id] ?? 0), 0),
-        niveisMax: MELHORIAS.reduce((s, m) => s + tetoMelhoria(m, bonusTeto()), 0),
+        niveis: MELHORIAS.reduce((s, m) => s + (estado.niveis[m.id] ?? 0), 0) - antes,
+        niveisMax: soma(estado.territorio) - antes,
       });
     },
     /** Um passo de simulação. Retorna true quando a partida acabou (derrota ou vitória). */

@@ -30,15 +30,16 @@ export { MAPA, REGIOES, ORIGEM } from './mapa.js';
 // Curral quadrado: começa com 1,5 tile de lado (1/4 da área máxima) e cresce a cada melhoria.
 export const CURRAL = { cx: 19.5, cz: 15.5, lado: 1.5, passo: 0.5 };
 
-// Melhorias: `max` é quantas vezes cada uma pode ser escolhida.
+// Melhorias: `max` é o total na campanha inteira, liberado aos poucos (1/3 por território).
+// Somados: 12 níveis no amarelo, 22 no vermelho e 34 no preto.
 export const MELHORIAS = [
-  { id: 'bota', nome: 'Botas de pastor', desc: 'Você e o rebanho correm mais', max: 4, icone: 'up_bota' },
-  { id: 'quique', nome: 'Lã elástica', desc: 'A ovelha quica em mais 1 inimigo', max: 3, icone: 'up_quique' },
-  { id: 'cabeca', nome: 'Cabeça dura', desc: 'Bonks empurram mais longe', max: 3, icone: 'i_hammer' },
-  { id: 'mola', nome: 'Perna de mola', desc: '+10% de altura no pulo', max: 2, icone: 'up_mola' },
-  { id: 'curral', nome: 'Curral maior', desc: 'Curral aumenta e recebe mais rápido', max: 3, icone: 'up_curral' },
-  { id: 'ima', nome: 'Ímã de moedas', desc: 'Atrai moedas de mais longe', max: 3, icone: 'up_ima' },
-  { id: 'coracao', nome: 'Ensopado', desc: '+1 de vida máxima e recupera 1', max: 2, icone: 'i_meat' },
+  { id: 'bota', nome: 'Botas de pastor', desc: 'Você e o rebanho correm mais', max: 6, icone: 'up_bota' },
+  { id: 'quique', nome: 'Lã elástica', desc: 'A ovelha quica em mais 1 inimigo', max: 5, icone: 'up_quique' },
+  { id: 'cabeca', nome: 'Cabeça dura', desc: 'Bonks empurram mais longe', max: 5, icone: 'i_hammer' },
+  { id: 'mola', nome: 'Perna de mola', desc: '+10% de altura no pulo', max: 4, icone: 'up_mola' },
+  { id: 'curral', nome: 'Curral maior', desc: 'Curral aumenta e recebe mais rápido', max: 5, icone: 'up_curral' },
+  { id: 'ima', nome: 'Ímã de moedas', desc: 'Atrai moedas de mais longe', max: 5, icone: 'up_ima' },
+  { id: 'coracao', nome: 'Ensopado', desc: '+1 de vida máxima e recupera 1', max: 4, icone: 'i_meat' },
 ];
 
 // Campanha: moedas, expansões, chefe e territórios.
@@ -46,7 +47,6 @@ export const CAMPANHA = {
   custoExpansao: [6, 10, 14, 18, 22, 26, 30, 34], // preço da 1ª a 8ª expansão no 1º território
   encarecePorTerritorio: 0.35, // +35% por território (o ouro acumulado passa pelo portal)
   nivelExpansao: [1, 1, 2, 2, 3, 3, 4, 5], // nível de coleta mínimo para comprar a 1ª..8ª expansão (+2 por território)
-  tetoPorTerritorio: 1,   // cada portal soma +1 ao nível máximo de todas as melhorias
   custoTorre: 8,          // +2 por torre já ativa
   custoBomba: 20,         // libera o respawn de ovelhas explosivas (quartel)
   bomba: { aCada: 22, raio: 2.2, dano: 2 },

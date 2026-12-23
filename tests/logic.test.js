@@ -129,14 +129,6 @@ test('ouro acumulado: expansão fica mais cara a cada território e exige nível
   assert.equal(nivelExigido(8), 99);
 });
 
-test('o portal aumenta o nível máximo das melhorias', () => {
-  const m = MELHORIAS[0];
-  assert.equal(tetoMelhoria(m, 1), m.max + 1);
-  const cheio = { [m.id]: m.max };
-  assert.ok(!sortearMelhorias(cheio, () => 0.5).some((x) => x.id === m.id));
-  assert.ok(sortearMelhorias(cheio, () => 0.5, 1).some((x) => x.id === m.id) || MELHORIAS.length > 3);
-});
-
 test('cada território é um pouco mais difícil que o anterior', () => {
   const [a, b, c] = CAMPANHA.territorios;
   assert.ok(a.vel < b.vel && b.vel < c.vel);
@@ -210,4 +202,13 @@ test('combo: cor muda com os acertos, treme só a partir de 4 e chega ao máximo
   assert.ok(comboVisual(7).tremor > comboVisual(4).tremor);
   assert.equal(comboVisual(10).tremor, 1);
   assert.ok(vidaCritica(1, 5) && !vidaCritica(2, 5) && vidaCritica(2, 9) && !vidaCritica(0, 3));
+});
+
+test('melhorias são divididas entre os 3 territórios', () => {
+  const soma = (i) => MELHORIAS.reduce((s, m) => s + tetoMelhoria(m, i), 0);
+  assert.deepEqual([soma(0), soma(1), soma(2)], [12, 22, 34]);
+  assert.ok(MELHORIAS.every((m) => tetoMelhoria(m, 0) >= 1 && tetoMelhoria(m, 2) === m.max));
+  const cheioNoPrimeiro = Object.fromEntries(MELHORIAS.map((m) => [m.id, tetoMelhoria(m, 0)]));
+  assert.deepEqual(sortearMelhorias(cheioNoPrimeiro, Math.random, 0), []);
+  assert.equal(sortearMelhorias(cheioNoPrimeiro, Math.random, 1).length, 3); // o portal libera mais níveis
 });

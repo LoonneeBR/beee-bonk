@@ -186,3 +186,8 @@
 - Chefe só leva dano cansado (ovelha, bomba e flecha de torre); golpe bloqueado não conta combo.
 - Testes: npm test (23 ok), build ok, roteiro no navegador (desktop). Sem teste em celular real nem partida jogada.
 - Correção: tempo parado depois do chefe também não vale pontos; o preço da expansão fica por cima das setas. Conferido o final (3º território).
+
+## 2026-12-23 — Curral dividido entre os mapas
+- O total das melhorias (34 níveis) passa a ser liberado em 1/3 por território: 12, 22 e 34. Antes o primeiro já liberava 20.
+- A meta de níveis do trajeto na tela final conta só a fatia do território atual.
+- Testes: 23 passaram (o teste antigo de "+1 por portal" foi substituído); build ok; no navegador, o limite travou em 12, 22 e 34 forçando o território.
