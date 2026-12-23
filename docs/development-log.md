@@ -175,3 +175,13 @@
 ## 2026-12-22 — Ícone do Curral maior
 - "Curral maior" usa a imagem enviada pelo usuário (`public/ui/up_curral.png`, fundo removido, 128 px).
 - Testado: 23 testes, build, carta de melhoria no navegador.
+
+## 2026-12-23 — Mira, portal, boss e fim do rebanho
+- Balido da capa mais baixo (35% do volume de efeitos). Corrida das torres com menos tempo (fator 1,2 + 3 s).
+- Mira híbrida: clique/toque num inimigo tem prioridade; sem inimigo no clique, vai no mais próximo.
+- Ícone próprio das Botas de pastor. Setas animadas em cada placa de expansão.
+- Com todas as melhorias no máximo e as 8 expansões: surgimento de ovelhas e inimigos para, o curral só recebe a dourada e o portal abre.
+  Tempo parado antes de chamar o chefe não vale pontos.
+- Portal com arte nova e confirmação (chefe, próximo território e fim). Removido o pinheiro que o cobria.
+- Chefe só leva dano cansado (ovelha, bomba e flecha de torre); golpe bloqueado não conta combo.
+- Testes: npm test (23 ok), build ok, roteiro no navegador (desktop). Sem teste em celular real nem partida jogada.

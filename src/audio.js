@@ -61,7 +61,7 @@ export function beee(tom = 1) {
 /** Balido gravado do primeiro clique na capa; respeita o volume de efeitos. */
 export function balidoDaCapa() {
   const a = new Audio('./audio/ovelha.mp3');
-  a.volume = Math.min(1, niveis.efeitos);
+  a.volume = Math.min(1, niveis.efeitos * 0.35); // a gravação é bem mais alta que os sons sintetizados
   a.play().catch(() => {}); // se o navegador bloquear, segue sem som
 }
 

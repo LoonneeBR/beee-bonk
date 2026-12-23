@@ -189,6 +189,8 @@ export function criarUI() {
     confirmar(api) {
       confirmaApi = api;
       $('#confirmaTitulo').textContent = api.titulo;
+      $('#btnConfirmaSim').textContent = api.sim ?? 'Aceitar';
+      $('#btnConfirmaNao').textContent = api.nao ?? 'Recusar';
       $('#confirmaTexto').textContent = api.texto;
       $('#confirmaIcone').src = `./ui/${api.icone ?? 'i_sword'}.png`;
       ui.pausado = true;

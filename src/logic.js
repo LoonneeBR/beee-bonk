@@ -135,7 +135,7 @@ export function progressoTerritorio({ loja, lojaMax, expansoes, expansoesMax, ni
 
 export function resumoPontos(e) {
   const nota = notaFileira(e.fileiraMax ?? 0), bonusVida = bonusVidas(e.vidasCompradas ?? 0);
-  const base = (e.salvos ?? 0) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor(e.tempo ?? 0);
+  const base = (e.salvos ?? 0) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor((e.tempo ?? 0) - (e.tempoParado ?? 0));
   const bonusRisco = Math.min(e.risco ?? 0, 9) * PONTOS.risco;
   const corridas = e.corridaInvalida ? 0 : Math.min(e.corridasFeitas ?? 0, 3); // corrida abandonada pelo portal anula o bônus
   const mult = Math.round((1 + nota.bonus + bonusVida + bonusRisco + corridas * PONTOS.corrida) * 100) / 100;

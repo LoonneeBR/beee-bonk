@@ -32,7 +32,7 @@ export const CURRAL = { cx: 19.5, cz: 15.5, lado: 1.5, passo: 0.5 };
 
 // Melhorias: `max` é quantas vezes cada uma pode ser escolhida.
 export const MELHORIAS = [
-  { id: 'bota', nome: 'Botas de pastor', desc: 'Você e o rebanho correm mais', max: 4, icone: 'i_arrow' },
+  { id: 'bota', nome: 'Botas de pastor', desc: 'Você e o rebanho correm mais', max: 4, icone: 'up_bota' },
   { id: 'quique', nome: 'Lã elástica', desc: 'A ovelha quica em mais 1 inimigo', max: 3, icone: 'up_quique' },
   { id: 'cabeca', nome: 'Cabeça dura', desc: 'Bonks empurram mais longe', max: 3, icone: 'i_hammer' },
   { id: 'mola', nome: 'Perna de mola', desc: '+10% de altura no pulo', max: 2, icone: 'up_mola' },
@@ -98,7 +98,7 @@ export const COMBO_VISUAL = {
 };
 
 // Corrida: com o mapa todo liberado, passe por todas as torres aliadas antes do tempo acabar.
-export const CORRIDA = { minTorres: 3, raio: 1.3, folga: 6, fator: 1.5 };
+export const CORRIDA = { minTorres: 3, raio: 1.3, folga: 3, fator: 1.2 };
 
 // Mina de ouro: chance por expansão comprada; a ovelha dourada foge do pastor.
 export const MINA = { chance: 0.5, despertar: 7, velDourada: 3.6, fuga: 3.5 };

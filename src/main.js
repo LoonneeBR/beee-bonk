@@ -45,10 +45,32 @@ const finalCena = criarSobre($('#finalCanvas'), { final: true });
 const alvo = new THREE.Vector3();
 
 /** Avança a simulação e desenha. Separado do laço de animação para depuração. */
+/** Inimigo sob o clique, medido na tela (os sprites ficam em pé, então um raio no chão erraria). */
+function mirar(entrada) {
+  if (!entrada.clique) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  const tela = (x, y, z) => {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  };
+  let menor = 1;
+  for (const s of jogo.chefe ? [...jogo.saqueadores, jogo.chefe] : jogo.saqueadores) {
+    const chefe = s === jogo.chefe, altura = chefe ? 1 : 0.7;
+    const c = tela(s.x, s.y + altura, s.z);
+    const raio = Math.max(28, Math.abs(tela(s.x + (chefe ? 1.3 : 0.8), s.y + altura, s.z).x - c.x));
+    const d = Math.hypot(entrada.clique.x - c.x, entrada.clique.y - c.y) / raio;
+    if (d < menor) { menor = d; entrada.alvo = s; }
+  }
+  if (entrada.alvo) entrada.lancar = true; // no celular, tocar no inimigo também arremessa
+}
+
 function quadro(dt, entrada = lerEntrada()) {
   relogio += dt;
   if (rodando) {
-    if (!ui.pausado && jogo.passo(dt, entrada)) terminar();
+    if (!ui.pausado) {
+      mirar(entrada);
+      if (jogo.passo(dt, entrada)) terminar();
+    }
   } else if (ui.tela !== 'over') jogo.passeio(dt); // ovelhas pastando atrás do menu
   const p = jogo.pastor;
   if (rodando || ui.tela === 'over') alvo.set(p.x, p.y * 0.5, p.z);
@@ -93,7 +115,7 @@ function terminar(venceu = false) {
     return;
   }
   const pontos = pontuar(e);
-  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo, territorio: Math.min(e.territorio, 2), dificuldade: 'normal', risco: e.risco, corridas: e.corridaInvalida ? 0 : e.corridasFeitas };
+  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo - e.tempoParado, territorio: Math.min(e.territorio, 2), dificuldade: 'normal', risco: e.risco, corridas: e.corridaInvalida ? 0 : e.corridasFeitas };
   const { posicao } = inserirNoRank(dados.rank, { ...registro, nome: '' });
   pendente = posicao >= 0 || sessaoOnline ? registro : null; // pede o nome se entra no top 10 local ou se há ranking global
   $('#nomeBox').hidden = !pendente;
@@ -277,6 +299,7 @@ async function iniciar() {
     carregarFolha('barracks', 192),
     carregarFolha('archery', 192),
     carregarFolha('caveira', 128),
+    carregarFolha('portal', 192),
     carregarFolha('monastery', 192),
     carregarFolha('arrow', 64),
     carregarFolha('tree', 192),

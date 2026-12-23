@@ -2,6 +2,7 @@
 const teclas = new Set();
 const toque = { x: 0, z: 0 };
 let pediuPulo = false, pediuLance = false, pediuDash = false, pediuImpacto = false;
+let clique = null; // onde o jogador clicou/tocou na cena: main.js descobre se há um inimigo ali
 
 export function iniciarEntrada(canvas) {
   addEventListener('keydown', (e) => {
@@ -25,7 +26,11 @@ export function iniciarEntrada(canvas) {
   addEventListener('mousedown', (e) => { if (e.button !== 0 && e.target.tagName !== 'INPUT') e.preventDefault(); });
   addEventListener('keyup', (e) => teclas.delete(e.code));
   addEventListener('blur', () => teclas.clear());
-  canvas.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') pediuLance = true; });
+  // mouse: sempre arremessa (no inimigo clicado ou no mais próximo); toque na cena: só arremessa se tocar num inimigo
+  canvas.addEventListener('pointerdown', (e) => {
+    clique = { x: e.clientX, y: e.clientY };
+    if (e.pointerType === 'mouse') pediuLance = true;
+  });
 
   if (!matchMedia('(pointer: coarse)').matches) return;
   const area = document.querySelector('#touch');
@@ -57,7 +62,8 @@ export function lerEntrada() {
   let z = t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp') + toque.z;
   const m = Math.hypot(x, z);
   if (m > 1) { x /= m; z /= m; }
-  const r = { x, z, pular: pediuPulo, lancar: pediuLance, dash: pediuDash, impacto: pediuImpacto };
+  const r = { x, z, pular: pediuPulo, lancar: pediuLance, dash: pediuDash, impacto: pediuImpacto, clique };
+  clique = null;
   pediuPulo = pediuLance = pediuDash = pediuImpacto = false;
   return r;
 }

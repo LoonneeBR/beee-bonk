@@ -250,7 +250,7 @@ export function criarJogo(cena, ui, mundo) {
       tempo: 0, tempoTerr: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, vidaMax: CFG.coracoes, niveis: {}, nivel: 0,
       meta: CFG.metaMelhoria, onda: 4, recarga: 0, invencivel: 0, curralEspera: 0,
       combo: 0, comboT: 0, comboMax: 0, comboPontos: 0, abates: 0, pontosAbate: 0, douradas: 0, fileiraMax: 0, vidasCompradas: 0, missoes: 0, risco: 0, riscoTerr: 0, corrida: null, corridasFeitas: 0, corridaInvalida: false, corridaTerr: false, missao: null, missaoEm: acaso(...MISSAO.primeira),
-      moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, loja: false, lojaTrava: false, lojaComprou: {},
+      moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, rebanhoSalvo: false, tempoParado: 0, loja: false, lojaTrava: false, lojaComprou: {},
     };
     pastor = ator('pawn_idle', CFG.inicio.x, CFG.inicio.z, 1, 0.35);
     trilha = [{ x: pastor.x, z: pastor.z }];
@@ -269,6 +269,7 @@ export function criarJogo(cena, ui, mundo) {
     limparMundo();
     mundo.fechar();
     estado.territorio++;
+    estado.rebanhoSalvo = false;
     estado.tempoTerr = 0;
     estado.onda = 6;
     estado.vidas = estado.vidaMax;
@@ -312,7 +313,7 @@ export function criarJogo(cena, ui, mundo) {
     }
   }
 
-  function lancar(dir) {
+  function lancar(dir, escolhido) {
     if (estado.recarga > 0) return;
     estado.recarga = CFG.recargaArremesso;
     pastor.golpe = 0;
@@ -321,10 +322,16 @@ export function criarJogo(cena, ui, mundo) {
     const ult = fila.map((x) => !x.dourada).lastIndexOf(true);
     const o = ib >= 0 ? fila.splice(ib, 1)[0] : ult >= 0 ? fila.splice(ult, 1)[0] : null;
     if (!o) return marteladaSemOvelha();
-    // mira automática no saqueador mais próximo (ou no chefe); sem alvo, vai para onde o pastor olha
-    let alvo, menor = CFG.alcanceArremesso;
-    for (const s of chefe ? [...saqueadores, chefe] : saqueadores) if (dist(s, pastor) < menor) { menor = dist(s, pastor); alvo = s; }
-    const d = alvo ? { x: (alvo.x - pastor.x) / (menor || 1), z: (alvo.z - pastor.z) / (menor || 1) } : dir;
+    // mira híbrida: o inimigo clicado tem prioridade; sem clique em inimigo, vai no mais próximo
+    let alvo = escolhido && (escolhido === chefe || saqueadores.includes(escolhido)) && escolhido.vida > 0 ? escolhido : null;
+    if (!alvo) {
+      let menor = CFG.alcanceArremesso;
+      for (const s of saqueadores) if (s.vida > 0 && dist(s, pastor) < menor) { menor = dist(s, pastor); alvo = s; }
+      // o chefe só entra na mira automática quando pode levar dano, ou quando não há mais ninguém
+      if (chefe && dist(chefe, pastor) < (chefe.fase === 'cansado' || !alvo ? menor : 0)) alvo = chefe;
+    }
+    const longe = alvo ? dist(alvo, pastor) || 1 : 1;
+    const d = alvo ? { x: (alvo.x - pastor.x) / longe, z: (alvo.z - pastor.z) / longe } : dir;
     Object.assign(o, {
       modo: 'voando', x: pastor.x, z: pastor.z, y: pastor.y + 0.6,
       vx: d.x * CFG.velArremesso, vz: d.z * CFG.velArremesso, vy: 2.2, quiques: mods.quiques,
@@ -485,7 +492,7 @@ export function criarJogo(cena, ui, mundo) {
       if (trilha.length > 1200) trilha.pop();
     }
     estado.recarga -= dt;
-    if (inp.lancar) lancar(pastor.dir ?? { x: 1, z: 0 });
+    if (inp.lancar) lancar(pastor.dir ?? { x: 1, z: 0 }, inp.alvo);
     if (pastor.golpe != null && (pastor.golpe += dt) >= 0.3) pastor.golpe = null;
     pastor.sprite.usar(pastor.golpe != null ? 'pawn_hit' : m ? 'pawn_run' : 'pawn_idle');
     pastor.sprite.mesh.visible = estado.invencivel <= 0 || Math.floor(estado.invencivel * 12) % 2 === 0;
@@ -752,6 +759,15 @@ export function criarJogo(cena, ui, mundo) {
   rotuloCurral.mesh.scale.setScalar(1.35); // placa um pouco maior que as de compra
   cena.add(rotuloCurral.mesh);
   const curralCheio = () => MELHORIAS.every((m) => (estado.niveis[m.id] ?? 0) >= tetoMelhoria(m, bonusTeto()));
+  /** Melhorias no máximo e mapa todo liberado: nada mais surge e o portal do chefe abre. */
+  function conferirRebanho() {
+    if (estado.rebanhoSalvo || estado.expansoes < Object.keys(REGIOES_INFO).length || !curralCheio()) return;
+    estado.rebanhoSalvo = true;
+    estado.missao = null;
+    if (caveira?.oferta.tipo === 'ovelhas') removerCaveira();
+    ui.avisar('Rebanho salvo! As ovelhas que restam são sua munição.');
+    abrirPortal();
+  }
   function atualizarRotuloCurral() {
     const cheio = curralCheio();
     // "2/5" + ovelha: entregues desde a última melhoria / total necessário para a próxima
@@ -767,7 +783,8 @@ export function criarJogo(cena, ui, mundo) {
     estado.curralEspera -= dt;
     if (!fila.length || estado.curralEspera > 0 || !dentro(curral, pastor.x, pastor.z)) return;
     estado.curralEspera = 0.18 / mods.curral;
-    const i = fila.findIndex((x) => !x.bomba); // a ovelha-bomba fica na fila para ser arremessada
+    // a ovelha-bomba fica na fila; com o rebanho salvo só a dourada entra (as outras são a munição do chefe)
+    const i = fila.findIndex((x) => !x.bomba && (!estado.rebanhoSalvo || x.dourada));
     if (i < 0) return;
     const o = fila.splice(i, 1)[0];
     remover(o);
@@ -824,10 +841,26 @@ export function criarJogo(cena, ui, mundo) {
     rotulo.mesh.scale.setScalar(1.3); // mesmo porte da placa do curral
     anel.position.set(def.x, 0.04, def.z);
     cena.add(moeda.mesh, rotulo.mesh, anel);
-    return { def, moeda, rotulo, anel, espera: 0, avisou: false };
+    const setas = def.tipo === 'expansao' ? criarSetasExpansao(def) : [];
+    return { def, moeda, rotulo, anel, setas, espera: 0, avisou: false };
+  }
+  /** Três divisas no chão, da placa para o lado onde o terreno novo vai surgir. */
+  function criarSetasExpansao(def) {
+    const r = REGIOES_INFO[def.regiao], d = Math.hypot(r.x - def.x, r.z - def.z) || 1, dx = (r.x - def.x) / d, dz = (r.z - def.z) / d;
+    const forma = new THREE.Shape();
+    forma.moveTo(0.28, 0); forma.lineTo(-0.1, 0.42); forma.lineTo(-0.3, 0.42); forma.lineTo(0.06, 0); forma.lineTo(-0.3, -0.42); forma.lineTo(-0.1, -0.42); forma.closePath();
+    return [0, 1, 2].map((i) => {
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(forma).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.set(def.x + dx * (1.25 + i * 0.55), 0.06, def.z + dz * (1.25 + i * 0.55));
+      m.rotation.y = -Math.atan2(dz, dx);
+      m.renderOrder = 4;
+      cena.add(m);
+      return m;
+    });
   }
   function removerMarcador(p) {
-    cena.remove(p.moeda.mesh, p.rotulo.mesh, p.anel);
+    cena.remove(p.moeda.mesh, p.rotulo.mesh, p.anel, ...p.setas);
+    for (const m of p.setas) { m.geometry.dispose(); m.material.dispose(); }
     p.moeda.descartar();
     p.rotulo.descartar();
     p.anel.geometry.dispose();
@@ -861,7 +894,6 @@ export function criarJogo(cena, ui, mundo) {
       for (let i = 0; i < 3; i++) novaOvelha(pastor); // ovelhas novas para a terra nova
       ui.avisar(`Terreno ${def.nome} liberado: ${NOME_TIPO[estado.layout[def.regiao]]}!` + (minaNova ? ` Há uma mina de ouro aqui!` : ''));
       minaNova = null;
-      if (estado.expansoes === Object.keys(REGIOES_INFO).length) abrirPortal();
     } else if (def.papel === 'torre') {
       ativarTorre(def.regiao);
       ui.avisar('Torre ativada! O arqueiro defende a região.');
@@ -879,6 +911,7 @@ export function criarJogo(cena, ui, mundo) {
       const custo = custoDe(def);
       if (custo === Infinity) {
         p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false;
+        p.setas.forEach((m) => { m.visible = false; });
         continue;
       }
       // expansão exige nível de coleta mínimo: ouro sozinho não basta
@@ -889,6 +922,11 @@ export function criarJogo(cena, ui, mundo) {
       const nome = def.tipo === 'expansao' ? '' : `${def.nome} `;
       p.rotulo.definir(trancado ? `Nv ${nivelReq}` : `${nome}${custo}`, trancado ? '#ff4a3a' : tem ? '#ffd23f' : '#ff7b6b', trancado ? iconeCasa : iconeMoeda); // exigência: casa azul + nível em vermelho // moeda ao lado do preço, como no curral
       p.moeda.mesh.visible = false; // a moeda flutuante foi trocada pelo ícone na placa
+      p.setas.forEach((m, i) => { // onda de luz correndo para o lado da expansão; douradas quando dá para comprar
+        m.visible = true;
+        m.material.color.set(tem ? 0xffd23f : 0xffffff);
+        m.material.opacity = 0.25 + 0.6 * Math.max(0, Math.sin(estado.tempo * 4 - i * 1.1));
+      });
       p.rotulo.mesh.visible = p.anel.visible = true;
       p.moeda.mesh.position.y = 0.45 + Math.sin(estado.tempo * 3) * 0.08;
       p.moeda.animar(0, 1);
@@ -1069,7 +1107,7 @@ export function criarJogo(cena, ui, mundo) {
         estado.missaoEm = acaso(...MISSAO.intervalo);
         ui.banner('Missão expirou', '#ff7b6b');
       }
-    } else if ((estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe && !caveira) {
+    } else if (!estado.rebanhoSalvo && (estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe && !caveira) {
       criarCaveira({ tipo: 'ovelhas', alvo: Math.round(acaso(MISSAO.alvo[0], MISSAO.alvo[1])) }); // a Caveira oferece; o jogador aceita
     }
   }
@@ -1316,6 +1354,7 @@ export function criarJogo(cena, ui, mundo) {
   /** Quando liberada, uma ovelha explosiva nasce a cada `aCada` segundos (uma por vez no mapa). */
   function atualizarBomba(dt) {
     if (!estado.bomba) return;
+    if (estado.rebanhoSalvo && ovelhas.length) return; // nada mais surge (a não ser que acabem as ovelhas)
     estado.bombaEm -= dt;
     if (estado.bombaEm <= 0 && !ovelhas.some((o) => o.bomba)) {
       estado.bombaEm = CAMPANHA.bomba.aCada;
@@ -1343,30 +1382,20 @@ export function criarJogo(cena, ui, mundo) {
   /* ---------- portal e chefe ---------- */
 
   function abrirPortal() {
-    const grupo = new THREE.Group();
-    grupo.position.set(PORTAL.x, 0.05, PORTAL.z);
-    const mat = (cor, op) => new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide });
-    const anel1 = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.05, 32).rotateX(-Math.PI / 2), mat(0xb15cff, 0.9));
-    const anel2 = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.55, 6).rotateX(-Math.PI / 2), mat(0x6ee7ff, 0.9));
-    const feixe = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 3, 24, 1, true), mat(0xb15cff, 0.22));
-    feixe.position.y = 1.5;
-    grupo.add(anel1, anel2, feixe);
-    const rotulo = new Rotulo('Portal', '#e9c8ff');
-    rotulo.mesh.position.set(PORTAL.x, 2.3, PORTAL.z);
-    cena.add(grupo, rotulo.mesh);
-    portal = { grupo, anel1, anel2, feixe, rotulo, estado: 'pronto' };
+    const b = new Billboard('portal', 1.1), s = sombra(1.4), rotulo = new Rotulo('Portal', '#e9c8ff');
+    b.mesh.position.set(PORTAL.x, 0, PORTAL.z);
+    s.position.set(PORTAL.x, 0.02, PORTAL.z);
+    rotulo.mesh.position.set(PORTAL.x, 3.6, PORTAL.z);
+    cena.add(b.mesh, s, rotulo.mesh);
+    portal = { b, s, rotulo, estado: 'pronto', travado: false };
     ui.banner('O portal abriu!', '#b15cff');
     som.chefe();
   }
   function removerPortal() {
-    cena.remove(portal.grupo, portal.rotulo.mesh);
-    for (const m of [portal.anel1, portal.anel2, portal.feixe]) { m.geometry.dispose(); m.material.dispose(); }
+    cena.remove(portal.b.mesh, portal.s, portal.rotulo.mesh);
+    portal.b.descartar();
     portal.rotulo.descartar();
     portal = null;
-  }
-  function pintarPortal(cor, texto) {
-    for (const m of [portal.anel1, portal.feixe]) m.material.color.set(cor);
-    portal.rotulo.definir(texto, '#fff6df');
   }
 
   /* ---------- setas indicadoras (sutis, giram em volta do pastor) ---------- */
@@ -1402,25 +1431,32 @@ export function criarJogo(cena, ui, mundo) {
 
   function atualizarPortal(dt) {
     if (!portal) return;
-    portal.anel1.rotation.y += dt * 1.5;
-    portal.anel2.rotation.y -= dt * 2.5;
-    portal.feixe.scale.set(1 + Math.sin(estado.tempo * 4) * 0.06, 1, 1 + Math.sin(estado.tempo * 4) * 0.06);
-    const perto = dist(PORTAL, pastor) < 1.2 && pastor.y < 0.7;
-    if (portal.estado === 'pronto') {
-      pintarPortal(0xb15cff, 'Entre: o chefe vem!');
-      if (perto) invocarChefe();
-    } else if (portal.estado === 'selado') {
-      pintarPortal(0x555566, 'Selado');
-    } else if (portal.estado === 'aberto') {
-      pintarPortal(0x6ee7ff, estado.territorio >= CAMPANHA.territorios.length - 1 ? 'Entrar: fim!' : 'Entrar');
-      if (perto) {
-        if (estado.territorio >= CAMPANHA.territorios.length - 1) {
-          if (estado.corrida?.estado === 'ativa') estado.corridaInvalida = true;
-          estado.vitoria = true;
-          som.vitoria();
-        } else proximoTerritorio();
-      }
-    }
+    portal.b.animar(dt);
+    portal.b.plano.scale.setScalar(1 + Math.sin(estado.tempo * 3) * 0.012);
+    const fim = estado.territorio >= CAMPANHA.territorios.length - 1;
+    const texto = portal.estado === 'selado' ? 'Selado' : portal.estado === 'pronto' ? 'Portal do chefe' : fim ? 'Entrar: fim!' : 'Próximo território';
+    portal.rotulo.definir(texto, '#fff6df');
+    portal.b.plano.material.color.set(portal.estado === 'selado' ? '#6a6a78' : '#ffffff');
+    const d = dist(PORTAL, pastor);
+    if (d > 2.4) portal.travado = false; // sair de perto libera uma nova pergunta
+    if (portal.estado === 'selado' || d > 1.4 || pastor.y > 0.7 || portal.travado || ui.pausado) return;
+    portal.travado = true;
+    const chefao = portal.estado === 'pronto';
+    const corrida = estado.corrida?.estado === 'ativa' && !chefao ? ' Atenção: a corrida em andamento será perdida e anula o bônus de corrida.' : '';
+    ui.confirmar({
+      titulo: chefao ? 'Enfrentar o chefe?' : fim ? 'Encerrar a jornada?' : 'Atravessar o portal?',
+      icone: 'portal',
+      texto: (chefao ? 'O portal se sela e o Lanceiro aparece. Ele só leva dano quando estiver cansado.' : fim ? 'Você termina a campanha e vê sua pontuação.' : 'Você deixa este território e não volta.') + corrida,
+      sim: 'Entrar',
+      nao: 'Ainda não',
+      aceitar: () => {
+        if (chefao) return invocarChefe();
+        if (!fim) return proximoTerritorio();
+        if (estado.corrida?.estado === 'ativa') estado.corridaInvalida = true;
+        estado.vitoria = true;
+        som.vitoria();
+      },
+    });
   }
 
   function invocarChefe() {
@@ -1433,6 +1469,7 @@ export function criarJogo(cena, ui, mundo) {
     efeito('explosao', c.x, c.y, c.z, 1.6);
     som.chefe();
     ui.banner(`Chefe ${terr().nome}!`, terr().cor);
+    ui.avisar('Ele só leva dano quando estiver CANSADO!');
     ui.chefe({ nome: `Lanceiro ${terr().nome}`, vida: c.vida, max: c.max, retrato: `./ui/chefe_${terr().id}.png` });
   }
 
@@ -1444,10 +1481,16 @@ export function criarJogo(cena, ui, mundo) {
     if (txt) chefe.rotulo.definir(...txt);
   }
 
-  /** Ovelha arremessada acertou o chefe: ele sempre leva dano (a bomba é tratada em explodir). */
+  /** Ovelha arremessada acertou o chefe: só vale com ele cansado; fora disso ela quica sem dano e sem combo. */
   function acertarChefe(o) {
     o.ultimo = chefe;
     if (o.bomba) return explodir(o);
+    if (chefe.fase !== 'cansado') {
+      som.escudo();
+      flutuar('Bloqueou!', chefe.x, chefe.y + 2.4, chefe.z, '#cfd6e6', 1);
+      soltar(o, -o.vx * 0.3, -o.vz * 0.3);
+      return;
+    }
     acerto();
     som.bonk();
     efeito('dust', chefe.x, chefe.y + 0.5, chefe.z, 1.8);
@@ -1456,7 +1499,7 @@ export function criarJogo(cena, ui, mundo) {
   }
 
   function ferirChefe(n) {
-    if (!chefe || chefe.fase === 'morto') return;
+    if (!chefe || chefe.fase !== 'cansado') return; // vale para ovelha, bomba e flecha de torre
     chefe.vida -= n;
     chefe.flash = 0.25;
     if (!chefe.furia && chefe.vida > 0 && chefe.vida <= chefe.max / 2) { // na metade da vida: fica furioso
@@ -1483,7 +1526,7 @@ export function criarJogo(cena, ui, mundo) {
     ui.banner('Chefe derrotado!', '#8dff9a');
   }
 
-  /** Lanceiro: anda até perto, mira (aviso), investe em linha reta e descansa. Sempre vulnerável. */
+  /** Lanceiro: anda até perto, mira (aviso), investe em linha reta e descansa. Só é vulnerável descansando. */
   function atualizarChefe(dt) {
     const c = chefe;
     if (!c) return;
@@ -1541,7 +1584,7 @@ export function criarJogo(cena, ui, mundo) {
 
   /** Cena de fundo do menu: ovelhas pastam, sem inimigos nem recrutamento. */
   function passeio(dt) {
-    for (const p of marcadores) p.moeda.mesh.visible = p.rotulo.mesh.visible = p.anel.visible = false; // sem placas no menu
+    for (const p of marcadores) [p.moeda.mesh, p.rotulo.mesh, p.anel, ...p.setas].forEach((m) => { m.visible = false; }); // sem placas no menu
     rotuloCurral.mesh.visible = false;
     rotuloNivel.mesh.visible = false;
     for (const o of ovelhas) {
@@ -1582,11 +1625,14 @@ export function criarJogo(cena, ui, mundo) {
     passo(dt, inp) {
       estado.tempo += dt;
       estado.tempoTerr += dt;
+      // sem inimigos e antes do chefe não há risco: esse tempo não vale pontos
+      conferirRebanho();
+      if (estado.rebanhoSalvo && portal?.estado === 'pronto') estado.tempoParado += dt;
       estado.invencivel -= dt;
       estado.onda -= dt;
       if ((estado.comboT -= dt) <= 0 && estado.combo) fimCombo(); // 3 s sem acertar quebra o combo
       estado.fileiraMax = Math.max(estado.fileiraMax, fila.length);
-      if (estado.onda <= 0) {
+      if (estado.onda <= 0 && !estado.rebanhoSalvo) {
         const onda = ondaAtual();
         estado.onda = onda.intervalo;
         const teto = chefe ? Math.min(onda.teto, 4) : onda.teto; // durante o chefe, menos capangas
