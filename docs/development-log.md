@@ -185,3 +185,4 @@
 - Portal com arte nova e confirmação (chefe, próximo território e fim). Removido o pinheiro que o cobria.
 - Chefe só leva dano cansado (ovelha, bomba e flecha de torre); golpe bloqueado não conta combo.
 - Testes: npm test (23 ok), build ok, roteiro no navegador (desktop). Sem teste em celular real nem partida jogada.
+- Correção: tempo parado depois do chefe também não vale pontos; o preço da expansão fica por cima das setas. Conferido o final (3º território).

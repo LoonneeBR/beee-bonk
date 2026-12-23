@@ -839,6 +839,7 @@ export function criarJogo(cena, ui, mundo) {
     moeda.mesh.position.set(def.x, 0.45, def.z);
     rotulo.mesh.position.set(def.x, 1.05, def.z);
     rotulo.mesh.scale.setScalar(1.3); // mesmo porte da placa do curral
+    rotulo.plano.renderOrder = 5; // o preço fica por cima das setas de expansão
     anel.position.set(def.x, 0.04, def.z);
     cena.add(moeda.mesh, rotulo.mesh, anel);
     const setas = def.tipo === 'expansao' ? criarSetasExpansao(def) : [];
@@ -1625,9 +1626,9 @@ export function criarJogo(cena, ui, mundo) {
     passo(dt, inp) {
       estado.tempo += dt;
       estado.tempoTerr += dt;
-      // sem inimigos e antes do chefe não há risco: esse tempo não vale pontos
+      // rebanho salvo e sem chefe (antes ou depois dele) não há risco: esse tempo não vale pontos
       conferirRebanho();
-      if (estado.rebanhoSalvo && portal?.estado === 'pronto') estado.tempoParado += dt;
+      if (estado.rebanhoSalvo && !chefe) estado.tempoParado += dt;
       estado.invencivel -= dt;
       estado.onda -= dt;
       if ((estado.comboT -= dt) <= 0 && estado.combo) fimCombo(); // 3 s sem acertar quebra o combo
