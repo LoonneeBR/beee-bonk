@@ -191,3 +191,11 @@
 - O total das melhorias (34 níveis) passa a ser liberado em 1/3 por território: 12, 22 e 34. Antes o primeiro já liberava 20.
 - A meta de níveis do trajeto na tela final conta só a fatia do território atual.
 - Testes: 23 passaram (o teste antigo de "+1 por portal" foi substituído); build ok; no navegador, o limite travou em 12, 22 e 34 forçando o território.
+
+## 2026-12-23 — Interação com E, antimorte, contador de ovelhas e missão de combo
+- Construções, placas, Caveira e portal mostram um círculo de alcance; só agem com E (botão Usar no toque). Curral, torres da corrida e mina seguem automáticos.
+- Minas: chance 25% por terreno e no máximo 1 por território.
+- Caveira também pede combo (8 a 12 acertos seguidos em 60 s).
+- Antimorte: na última vida, uma ovelha comum da fila morre no lugar do pastor. Ela sai da contagem de salvas (-10 pontos cada, pela própria fórmula; servidor inalterado) e nasce outra no pasto.
+- HUD: salvas / total para encher o curral do território, com as perdidas em vermelho.
+- Testes: 25 passaram; build ok; no navegador (roteiro, quadros avançados à mão): E, loja, monge, torre, risco, portal, antimorte, missão de combo, tela final, telas 375x812 e 740x360. Não testado em aparelho real nem em partida jogada.

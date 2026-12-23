@@ -76,6 +76,7 @@ export const PONTOS = {
   acerto: 5,              // cada bonk acertado (multiplicado pelo combo)
   abate: { raider: 10, archer: 15, grandao: 30, chefe: 200 }, // bônus por inimigo derrotado (também × combo)
   dourada: 100,           // ovelha dourada entregue
+  // ovelha que morre para salvar o pastor (antimorte) sai da contagem de ovelhas salvas: -entrega pontos
   janelaCombo: 3,         // segundos para o próximo acerto manter o combo
   combo: [[15, 5], [10, 4], [6, 3], [3, 2]], // [a partir de N acertos seguidos, multiplicador]
   // nota pela MAIOR fileira de ovelhas na partida: bônus somado ao multiplicador final
@@ -90,6 +91,12 @@ export const PONTOS = {
 // alvo: sorteio de ovelhas pedidas; tempo = alvo x segPorOvelha + folga (ex.: 15 ovelhas em 30 s).
 export const MISSAO = { ouro: 40, alvo: [12, 15], segPorOvelha: 2, folga: 0, primeira: [40, 65], intervalo: [50, 80] };
 
+// Outra missão da Caveira: emendar N acertos seguidos antes do tempo acabar.
+export const MISSAO_COMBO = { alvo: [8, 12], tempo: 60, chance: 0.5 }; // chance de a Caveira pedir combo em vez de ovelhas
+
+// Raio (em tiles) do círculo de interação: dentro dele, E (ou o botão Usar) interage.
+export const ALCANCE = { placa: 1.2, loja: 1.8, caveira: 1.4, portal: 1.7 };
+
 // Visual do indicador de combo (pelo nº de acertos seguidos): cores e a partir de quando treme.
 export const COMBO_VISUAL = {
   cores: [[2, '#35c435'], [5, '#ffd61f'], [7, '#ff8a1a'], [10, '#e8241c']], // [acertos, cor]; entre eles a cor faz transição
@@ -100,5 +107,5 @@ export const COMBO_VISUAL = {
 // Corrida: com o mapa todo liberado, passe por todas as torres aliadas antes do tempo acabar.
 export const CORRIDA = { minTorres: 3, raio: 1.3, folga: 3, fator: 1.2 };
 
-// Mina de ouro: chance por expansão comprada; a ovelha dourada foge do pastor.
-export const MINA = { chance: 0.5, despertar: 7, velDourada: 3.6, fuga: 3.5 };
+// Mina de ouro: chance por expansão comprada (no máximo `max` por território); a ovelha dourada foge do pastor.
+export const MINA = { chance: 0.25, max: 1, despertar: 7, velDourada: 3.6, fuga: 3.5 };

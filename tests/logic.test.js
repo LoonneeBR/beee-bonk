@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, pontuar, comboMult, notaFileira, bonusVidas, resumoPontos, inserirNoRank, limparNome } from '../src/logic.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, totalOvelhas, ovelhasLiquidas, pontuar, comboMult, notaFileira, bonusVidas, resumoPontos, inserirNoRank, limparNome } from '../src/logic.js';
 import { MAPA, MELHORIAS } from '../src/config.js';
 
 test('altura: água, grama e platô', () => {
@@ -211,4 +211,20 @@ test('melhorias são divididas entre os 3 territórios', () => {
   const cheioNoPrimeiro = Object.fromEntries(MELHORIAS.map((m) => [m.id, tetoMelhoria(m, 0)]));
   assert.deepEqual(sortearMelhorias(cheioNoPrimeiro, Math.random, 0), []);
   assert.equal(sortearMelhorias(cheioNoPrimeiro, Math.random, 1).length, 3); // o portal libera mais níveis
+});
+
+test('contador: total de ovelhas para encher o curral do território', () => {
+  const inicio = { salvos: 0, meta: 4, nivel: 0, niveis: {}, territorio: 0 };
+  assert.equal(totalOvelhas(inicio), 180);
+  const comLoja = Object.fromEntries(MELHORIAS.map((m) => [m.id, 1]));
+  assert.equal(totalOvelhas({ ...inicio, niveis: comLoja }), 40); // comprar no comerciante baixa o total
+  const cheio = Object.fromEntries(MELHORIAS.map((m) => [m.id, tetoMelhoria(m, 0)]));
+  assert.equal(totalOvelhas({ ...inicio, salvos: 45, niveis: cheio }), 45);
+});
+
+test('ovelha que morre pelo pastor sai da contagem e dos pontos', () => {
+  assert.equal(ovelhasLiquidas({ salvos: 10, perdidas: 2 }), 8);
+  assert.equal(ovelhasLiquidas({ salvos: 1, perdidas: 5 }), 0);
+  assert.equal(ovelhasLiquidas({ salvos: 3, douradas: 2, perdidas: 3 }), 2);
+  assert.equal(pontuar({ salvos: 10, vidasCompradas: 3 }) - pontuar({ salvos: 10, perdidas: 2, vidasCompradas: 3 }), 20);
 });

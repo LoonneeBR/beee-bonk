@@ -1,5 +1,5 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
-import { sortearMelhorias, tetoMelhoria, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
+import { sortearMelhorias, tetoMelhoria, totalOvelhas, ovelhasLiquidas, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
 import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -52,7 +52,11 @@ export function criarUI() {
       $('#barra').setAttribute('aria-valuemax', e.vidaMax);
       $('#barra').setAttribute('aria-valuenow', vida);
       $('#barraTexto').textContent = `${vida} / ${e.vidaMax}`;
-      $('#flock').textContent = rebanho;
+      // salvas / total para encher o curral; as que morreram aparecem em vermelho
+      const contagem = `${e.salvos}/${totalOvelhas(e)}`;
+      if ($('#flock').textContent !== contagem) $('#flock').textContent = contagem;
+      $('#perdidas').hidden = !e.perdidas;
+      $('#perdidas').textContent = `(-${e.perdidas})`;
       $('#bonks').textContent = e.bonks;
       $('#moedas').textContent = e.moedas;
       // textos e combo só tocam no DOM quando mudam
@@ -80,8 +84,15 @@ export function criarUI() {
         $(id).classList.toggle('urgente', s <= 5);
       };
       const m = e.missao, cr = e.corrida?.estado === 'ativa' ? e.corrida : null;
-      relogio('#missao', m, m && `Missão: ${m.feitas}/${m.alvo} ovelhas · +${MISSAO.ouro} de ouro`);
+      relogio('#missao', m, m && `Missão: ${m.feitas}/${m.alvo} ${m.tipo === 'combo' ? 'de combo' : 'ovelhas'} · +${MISSAO.ouro} de ouro`);
       relogio('#corrida', cr, cr && `Corrida: ${cr.passou}/${cr.pontos.length} torres · não saia pelo portal`);
+    },
+    /** Mostra a dica/botão de interação; sem texto, esconde. */
+    usar(texto) {
+      if ((ui.textoUsar ?? null) === (texto ?? null)) return;
+      ui.textoUsar = texto ?? null;
+      $('#usarDica').hidden = $('#btnUsar').hidden = !texto;
+      $('#usarTxt').textContent = texto ?? '';
     },
     /** O combo acabou: mostra por um instante quantos pontos ele rendeu. */
     fimCombo(acertos, pontos) {
@@ -93,6 +104,7 @@ export function criarUI() {
       $('#combo').hidden = true;
       $('#perigo').hidden = true;
       $('#relogios').hidden = !sim;
+      ui.usar(null);
     },
     /** Vinheta vermelha sutil nas laterais quando o pastor leva dano. */
     flashDano() {
@@ -233,7 +245,7 @@ export function criarUI() {
       const rec = $('#recorde');
       rec.hidden = posicao < 0;
       rec.textContent = posicao === 0 ? '🏆 Novo recorde!' : posicao > 0 ? `${posicao + 1}º lugar no seu ranking` : '';
-      $('#stSalvos').textContent = e.salvos;
+      $('#stSalvos').textContent = `${e.salvos}/${totalOvelhas(e)}` + (e.perdidas ? ` (-${e.perdidas})` : '');
       $('#stBonks').textContent = e.bonks;
       $('#stTempo').textContent = tempo(e.tempo);
       $('#stMoedas').textContent = e.moedas;
@@ -252,6 +264,10 @@ export function criarUI() {
       p.style.left = `${alvo}%`;
       const r = resumoPontos(e);
       $('#notaFim').textContent = `Nota ${r.nota} · combo máx. x${comboMult(e.comboMax)} · bônus x${r.mult.toLocaleString('pt-BR')}` + (r.bonusRisco || r.corridas ? `\nrisco +${Math.round(r.bonusRisco * 100)}% · corridas +${Math.round(r.corridas * PONTOS.corrida * 100)}%` : '');
+      if (e.perdidas) {
+        const menos = (e.salvos - ovelhasLiquidas(e)) * PONTOS.entrega; // sem entregas não há o que descontar
+        $('#notaFim').textContent += `\novelhas perdidas: ${e.perdidas}` + (menos ? ` (−${menos} pontos)` : '');
+      }
       contar($('#pontosGrande'), pontos);
       ui.mostrar('over');
     },

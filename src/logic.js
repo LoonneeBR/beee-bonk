@@ -135,9 +135,21 @@ export function progressoTerritorio({ loja, lojaMax, expansoes, expansoesMax, ni
   return (parte(loja, lojaMax) + parte(expansoes, expansoesMax) + parte(niveis, niveisMax)) / 3;
 }
 
+/** Ovelhas salvas descontando as que morreram pelo pastor (nunca abaixo das douradas, que o ranking conta à parte). */
+export const ovelhasLiquidas = (e) => Math.max(e.douradas ?? 0, (e.salvos ?? 0) - (e.perdidas ?? 0));
+
+/** Total de entregas (na campanha) para encher o curral do território atual; cai quando se compra no comerciante. */
+export function totalOvelhas({ salvos = 0, meta, nivel = 0, niveis = {}, territorio = 0 }) {
+  const falta = MELHORIAS.reduce((s, m) => s + Math.max(0, tetoMelhoria(m, territorio) - (niveis[m.id] ?? 0)), 0);
+  if (!falta) return salvos;
+  let alvo = meta;
+  for (let i = 1; i < falta; i++) alvo = proximaMeta(alvo, nivel + i);
+  return alvo;
+}
+
 export function resumoPontos(e) {
   const nota = notaFileira(e.fileiraMax ?? 0), bonusVida = bonusVidas(e.vidasCompradas ?? 0);
-  const base = (e.salvos ?? 0) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor((e.tempo ?? 0) - (e.tempoParado ?? 0));
+  const base = ovelhasLiquidas(e) * PONTOS.entrega + Math.floor(e.pontosAbate ?? 0) + (e.douradas ?? 0) * PONTOS.dourada + Math.floor((e.tempo ?? 0) - (e.tempoParado ?? 0));
   const bonusRisco = Math.min(e.risco ?? 0, 9) * PONTOS.risco;
   const corridas = e.corridaInvalida ? 0 : Math.min(e.corridasFeitas ?? 0, 3); // corrida abandonada pelo portal anula o bônus
   const mult = Math.round((1 + nota.bonus + bonusVida + bonusRisco + corridas * PONTOS.corrida) * 100) / 100;

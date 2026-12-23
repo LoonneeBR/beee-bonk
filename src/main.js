@@ -6,7 +6,7 @@ import { criarUI } from './ui.js';
 import { iniciarEntrada, lerEntrada } from './input.js';
 import { ligarAudio, volume, balidoDaCapa } from './audio.js';
 import { carregar, salvar } from './storage.js';
-import { pontuar, inserirNoRank, limparNome } from './logic.js';
+import { pontuar, inserirNoRank, limparNome, ovelhasLiquidas } from './logic.js';
 import { iniciarPartidaOnline, enviarPontuacao, rankingGlobal, logadoNoVibeJam } from './online.js';
 import { criarSobre } from './about.js';
 
@@ -115,7 +115,7 @@ function terminar(venceu = false) {
     return;
   }
   const pontos = pontuar(e);
-  const registro = { pontos, salvos: e.salvos, bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo - e.tempoParado, territorio: Math.min(e.territorio, 2), dificuldade: 'normal', risco: e.risco, corridas: e.corridaInvalida ? 0 : e.corridasFeitas };
+  const registro = { pontos, salvos: ovelhasLiquidas(e), bonks: e.bonks, abates: e.abates, pontosAbate: Math.floor(e.pontosAbate), douradas: e.douradas, fileira: e.fileiraMax, vidas: e.vidasCompradas, tempo: e.tempo - e.tempoParado, territorio: Math.min(e.territorio, 2), dificuldade: 'normal', risco: e.risco, corridas: e.corridaInvalida ? 0 : e.corridasFeitas };
   const { posicao } = inserirNoRank(dados.rank, { ...registro, nome: '' });
   pendente = posicao >= 0 || sessaoOnline ? registro : null; // pede o nome se entra no top 10 local ou se há ranking global
   $('#nomeBox').hidden = !pendente;

@@ -20,11 +20,13 @@
       <div id="barra" role="meter" aria-label="Vida" aria-valuemin="0"><div id="barraCheia"></div><span id="barraTexto"></span></div>
     </div>
     <div id="contadores">
-      <span class="chip" title="Ovelhas na fila"><img src="./ui/i_sheep.png" alt="Rebanho"><b id="flock">0</b></span>
+      <span class="chip" title="Ovelhas salvas / total para encher o curral (entre parênteses, as que morreram)"><img src="./ui/i_sheep.png" alt="Ovelhas salvas"><b id="flock">0</b><em id="perdidas" hidden></em></span>
       <span class="chip" title="Moedas: compre terrenos, torre e dash"><img src="./ui/i_coin.png" alt="Moedas"><b id="moedas">0</b></span>
             <span class="chip" title="Bonks"><img src="./ui/i_hammer.png" alt="Bonks"><b id="bonks">0</b></span>
     </div>
   </div>
+  <!-- dica de interação (teclado); no toque vira o botão Usar -->
+  <div id="usarDica" class="so-teclado" hidden><kbd>E</kbd> <span id="usarTxt"></span></div>
   <div id="combo" role="status" hidden><b id="comboN">2x</b><small id="comboHits"></small></div>
   <!-- TOPO: coluna central (chefe, cronômetros das missões e avisos), um abaixo do outro, sem sobrepor -->
   <div id="topo">
@@ -52,6 +54,7 @@
     <button id="btnDash" type="button" hidden>Dash</button>
     <button id="btnSlam" type="button" hidden>Impacto</button>
     <button id="btnThrow" type="button">Bonk!</button>
+    <button id="btnUsar" type="button" hidden>Usar</button>
   </div>
 
   <!-- CAPA: primeira tela; qualquer clique/toque leva ao menu e libera o áudio -->
@@ -84,12 +87,12 @@
             <span class="so-toque"><b class="joy"></b><b class="pula">Pular</b></span>
           </div>
           <h3>1. Mexa-se</h3>
-          <p><span class="so-teclado">WASD ou setas andam; Espaço pula.</span><span class="so-toque">Joystick anda; Pular, bem, pula.</span> Encoste nas ovelhas para juntá-las numa fila atrás de você.</p>
+          <p><span class="so-teclado">WASD ou setas andam; Espaço pula.</span><span class="so-toque">Joystick anda; Pular, bem, pula.</span> Encoste nas ovelhas para juntá-las numa fila atrás de você. Dentro do círculo de uma construção, <span class="so-teclado">aperte <kbd>E</kbd></span><span class="so-toque">toque em Usar</span>.</p>
         </article>
         <article class="dica">
           <div class="figura"><img src="./ui/i_sheep.png" alt=""><img src="./ui/i_house.png" alt=""></div>
           <h3>2. Leve ao curral</h3>
-          <p>Entre no curral com ovelhas na fila para guardá-las. Ovelhas salvas viram melhorias.</p>
+          <p>Entre no curral com ovelhas na fila para guardá-las. Ovelhas salvas viram melhorias. Na última vida, uma ovelha da fila se sacrifica por você (e sai da contagem).</p>
         </article>
         <article class="dica">
           <div class="figura"><img src="./ui/i_hammer.png" alt=""></div>
