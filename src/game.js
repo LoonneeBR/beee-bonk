@@ -795,7 +795,7 @@ export function criarJogo(cena, ui, mundo) {
     if (id === 'bota') mods.velocidade *= 1.1;
     if (id === 'quique') mods.quiques += 1;
     if (id === 'cabeca') mods.forca *= 1.2;
-    if (id === 'mola') mods.pulo *= 1.1;
+    if (id === 'mola') mods.pulo *= Math.sqrt(1.1); // altura do pulo cresce com o quadrado da velocidade: +10% de altura por nível
     if (id === 'ima') mods.ima += 0.6; // alcance 2,4 → 4,2 → 6,0 → 7,9
     if (id === 'curral') {
       mods.curral *= 1.3;

@@ -166,3 +166,8 @@
 - Em tela cheia, no Chrome/Edge, o teclado é travado (Keyboard Lock): os atalhos vêm para o jogo; Esc pausa, segurar Esc sai.
 - F1, F3 e F7 bloqueados; o texto da bênção agora cita C antes de Ctrl.
 - Testado: evento `beforeunload` (menu não pede, partida pede e pausa), testes e build. NÃO testado: diálogo real do navegador e a trava de teclado em tela cheia (exigem gesto de uma pessoa).
+
+## 2026-12-22 — Ícones próprios das melhorias
+- Perna de mola, Ímã de moedas e Lã elástica usam as imagens enviadas pelo usuário (`public/ui/up_*.png`, fundo removido, 128 px).
+- Textos ajustados. A Perna de mola passou a dar +10% de ALTURA por nível (antes +10% de velocidade do pulo, cerca de +21% de altura).
+- Testado: 23 testes, build, loja no navegador (ícones carregam). NÃO testado: pulo em partida.
