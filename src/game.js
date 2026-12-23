@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CFG, CAMPANHA, MELHORIAS, MAPA, REGIOES, PONTOS, MISSAO, MINA, CORRIDA, MISSAO_COMBO, ALCANCE } from './config.js';
 import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult, progressoTerritorio } from './logic.js';
-import { Billboard, Rotulo, sombra, material } from './sprites.js';
+import { Billboard, Rotulo, RotuloPontos, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
 
 const DEGRAU = 0.15;
@@ -382,9 +382,9 @@ export function criarJogo(cena, ui, mundo) {
     if (!estado.combo) estado.comboPontos = 0;
     estado.bonks++;
     estado.combo++;
-    if (estado.missao?.tipo === 'combo') estado.missao.feitas++;
     estado.comboT = PONTOS.janelaCombo;
     estado.comboMax = Math.max(estado.comboMax, estado.combo);
+    if (estado.missao?.tipo === 'combo') estado.missao.feitas = estado.combo; // a missão mostra o mesmo número do combo
     const pontos = PONTOS.acerto * comboMult(estado.combo);
     estado.pontosAbate += pontos;
     estado.comboPontos += pontos;
@@ -407,7 +407,13 @@ export function criarJogo(cena, ui, mundo) {
 
   /** Texto que sobe e some (pontos sobre o inimigo, "-1" sobre o pastor). */
   function flutuar(texto, x, y, z, cor, tamanho = 1) {
-    const r = new Rotulo(texto, cor);
+    subir(new Rotulo(texto, cor), x, y, z, tamanho);
+  }
+  /** Pontos ganhos: mesma letra dourada do placar. */
+  function flutuarPontos(pontos, x, y, z, tamanho = 1) {
+    subir(new RotuloPontos(`+${pontos}`), x, y, z, tamanho);
+  }
+  function subir(r, x, y, z, tamanho) {
     r.plano.material.depthTest = false; // nunca fica escondido atrás do cenário
     r.plano.renderOrder = 6;
     r.mesh.scale.setScalar(tamanho);
@@ -434,7 +440,7 @@ export function criarJogo(cena, ui, mundo) {
       soltarMoedas(s.x, s.z, s.y, s.grande ? CAMPANHA.moedas.grandao : CAMPANHA.moedas[s.tipo]);
       if (credito) { // mostra o que este golpe rendeu (acerto + abate)
         const pontos = doAcerto + premiarAbate(s.grande ? PONTOS.abate.grandao : PONTOS.abate[s.tipo] ?? PONTOS.abate.raider);
-        flutuar(`+${pontos}`, s.x, s.y + (s.grande ? 2.3 : 1.8), s.z, '#ffe45c');
+        flutuarPontos(pontos, s.x, s.y + (s.grande ? 2.3 : 1.8), s.z);
       }
     }
     efeito('dust', s.x, s.y, s.z, 1.6 * forca);
@@ -1152,7 +1158,7 @@ export function criarJogo(cena, ui, mundo) {
       }
     } else if (!estado.rebanhoSalvo && (estado.missaoEm -= dt) <= 0 && !estado.loja && !chefe && !caveira) {
       const tipo = Math.random() < MISSAO_COMBO.chance ? 'combo' : 'ovelhas';
-      const faixa = tipo === 'combo' ? MISSAO_COMBO.alvo[estado.territorio] : MISSAO.alvo;
+      const faixa = tipo === 'combo' ? [MISSAO_COMBO.alvo, MISSAO_COMBO.alvo] : MISSAO.alvo;
       criarCaveira({ tipo, alvo: Math.round(acaso(faixa[0], faixa[1])) }); // a Caveira oferece; o jogador aceita
     }
   }
@@ -1563,7 +1569,7 @@ export function criarJogo(cena, ui, mundo) {
     ui.chefe(info);
     if (chefe.vida > 0) return;
     chefe.fase = 'morto';
-    flutuar(`+${premiarAbate(PONTOS.abate.chefe)}`, chefe.x, chefe.y + 3, chefe.z, '#ffe45c', 1.6);
+    flutuarPontos(premiarAbate(PONTOS.abate.chefe), chefe.x, chefe.y + 3, chefe.z, 1.6);
     efeito('explosao', chefe.x, chefe.y, chefe.z, 2.6);
     som.vitoria();
     soltarMoedas(chefe.x, chefe.z, chefe.y + 0.5, CAMPANHA.moedas.chefe);

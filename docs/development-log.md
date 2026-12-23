@@ -199,3 +199,10 @@
 - Antimorte: na última vida, uma ovelha comum da fila morre no lugar do pastor. Ela sai da contagem de salvas (-10 pontos cada, pela própria fórmula; servidor inalterado) e nasce outra no pasto.
 - HUD: salvas / total para encher o curral do território, com as perdidas em vermelho.
 - Testes: 25 passaram; build ok; no navegador (roteiro, quadros avançados à mão): E, loja, monge, torre, risco, portal, antimorte, missão de combo, tela final, telas 375x812 e 740x360. Não testado em aparelho real nem em partida jogada.
+
+## 2026-12-23 — Combo até 100, letras pixeladas e placar
+- Cores do combo: verde em 2, amarelo em 50, laranja em 70, vermelho em 100; tremida de leve em 4 até o máximo em 100. Multiplicador de pontos sem mudança (×5 a partir de 15).
+- Missão de combo da Caveira: 100 acertos seguidos em 60 s, em todos os territórios; a contagem da missão é o próprio combo.
+- `src/letreiro.js`: letra em pixel art desenhada em código, usada no combo, nos pontos sobre os inimigos e no placar.
+- Placar de pontos no HUD (pontos ganhos + bônus que multiplica no fim).
+- Testes: 25 passaram; build ok. Telas conferidas no navegador em 1024x768, 740x360 e 375x812 (sem aparelho real nem partida jogada).

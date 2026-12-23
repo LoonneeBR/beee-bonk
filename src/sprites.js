@@ -1,5 +1,6 @@
 // Billboards 2.5D: planos em pé, levemente inclinados para a câmera (que não gira).
 import * as THREE from 'three';
+import { desenharLetreiro } from './letreiro.js';
 
 export const PX = 64;            // pixels da arte por unidade do mundo
 export const INCLINACAO = 0.45;  // rad
@@ -148,6 +149,28 @@ export class Rotulo {
     g.fillStyle = cor;
     g.fillText(texto, cx, 34);
     this.tex.needsUpdate = true;
+  }
+
+  descartar() {
+    this.plano.geometry.dispose();
+    this.plano.material.dispose();
+    this.tex.dispose();
+  }
+}
+
+/** Pontos que sobem do inimigo, na letra pixelada do placar (mesma interface do Rotulo para flutuar). */
+export class RotuloPontos {
+  constructor(texto) {
+    const tela = desenharLetreiro(document.createElement('canvas'), texto);
+    this.tex = new THREE.CanvasTexture(tela);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.tex.magFilter = this.tex.minFilter = THREE.NearestFilter; // sem borrar os pixels
+    this.tex.generateMipmaps = false;
+    const alto = 0.6;
+    this.mesh = new THREE.Group();
+    this.plano = new THREE.Mesh(new THREE.PlaneGeometry((alto * tela.width) / tela.height, alto), new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false }));
+    this.plano.rotation.x = -INCLINACAO;
+    this.mesh.add(this.plano);
   }
 
   descartar() {

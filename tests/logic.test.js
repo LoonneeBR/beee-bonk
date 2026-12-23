@@ -190,17 +190,18 @@ test('progresso do território: média das 3 metas, limitada entre 0 e 1', async
   assert.equal(progressoTerritorio({ ...base, loja: 99, expansoes: 99, niveis: 99 }), 1);
 });
 
-test('combo: cor muda com os acertos, treme só a partir de 4 e chega ao máximo em 10', async () => {
+test('combo: cor vai do verde (2) ao vermelho (100) e a tremida cresce a partir de 4', async () => {
   const { comboVisual, vidaCritica } = await import('../src/logic.js');
   assert.equal(comboVisual(2).cor, '#35c435');
-  assert.equal(comboVisual(5).cor, '#ffd61f');
-  assert.equal(comboVisual(7).cor, '#ff8a1a');
-  assert.equal(comboVisual(10).cor, '#e8241c');
-  assert.equal(comboVisual(30).cor, '#e8241c');
+  assert.equal(comboVisual(50).cor, '#ffd61f');
+  assert.equal(comboVisual(70).cor, '#ff8a1a');
+  assert.equal(comboVisual(100).cor, '#e8241c');
+  assert.equal(comboVisual(300).cor, '#e8241c');
+  assert.notEqual(comboVisual(10).cor, '#e8241c');
   assert.equal(comboVisual(3).tremor, 0);
-  assert.ok(comboVisual(4).tremor > 0 && comboVisual(4).tremor < 0.2);
-  assert.ok(comboVisual(7).tremor > comboVisual(4).tremor);
-  assert.equal(comboVisual(10).tremor, 1);
+  assert.ok(comboVisual(4).tremor > 0.1 && comboVisual(4).tremor < 0.2);
+  assert.ok(comboVisual(40).tremor > comboVisual(10).tremor);
+  assert.equal(comboVisual(100).tremor, 1);
   assert.ok(vidaCritica(1, 5) && !vidaCritica(2, 5) && vidaCritica(2, 9) && !vidaCritica(0, 3));
 });
 

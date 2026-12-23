@@ -92,16 +92,17 @@ export const PONTOS = {
 export const MISSAO = { ouro: 40, alvo: [12, 15], segPorOvelha: 2, folga: 0, primeira: [40, 65], intervalo: [50, 80] };
 
 // Outra missão da Caveira: emendar N acertos seguidos antes do tempo acabar.
-export const MISSAO_COMBO = { alvo: [[5, 7], [7, 10], [9, 12]], tempo: 60, chance: 0.5 }; // alvo por território; chance = quantas ofertas são de combo
+export const MISSAO_COMBO = { alvo: 100, tempo: 60, chance: 0.5 }; // alvo = acertos seguidos; chance = quantas ofertas são de combo
 
 // Raio (em tiles) do círculo de interação: dentro dele, E (ou o botão Usar) interage.
 export const ALCANCE = { placa: 1.2, loja: 1.8, caveira: 1.4, portal: 1.7 };
 
 // Visual do indicador de combo (pelo nº de acertos seguidos): cores e a partir de quando treme.
 export const COMBO_VISUAL = {
-  cores: [[2, '#35c435'], [5, '#ffd61f'], [7, '#ff8a1a'], [10, '#e8241c']], // [acertos, cor]; entre eles a cor faz transição
+  cores: [[2, '#35c435'], [50, '#ffd61f'], [70, '#ff8a1a'], [100, '#e8241c']], // [acertos, cor]; entre eles a cor faz transição
   tremeDe: 4,  // primeiro nº de acertos que treme (bem de leve)
-  maximo: 10,  // a partir daqui, tremida no máximo
+  tremeMin: 0.12, // força da tremida no primeiro nível (menos que isso não se vê)
+  maximo: 100, // a partir daqui, tremida no máximo
 };
 
 // Corrida: com o mapa todo liberado, passe por todas as torres aliadas antes do tempo acabar.

@@ -98,7 +98,7 @@ export const comboMult = (n) => (PONTOS.combo.find(([de]) => n >= de) ?? [0, 1])
 
 /** Cor (hex) e força da tremida (0..1) do indicador de combo com `n` acertos seguidos. */
 export function comboVisual(n) {
-  const { cores, tremeDe, maximo } = COMBO_VISUAL;
+  const { cores, tremeDe, tremeMin, maximo } = COMBO_VISUAL;
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const i = cores.findIndex(([de]) => n < de);
   let cor;
@@ -108,7 +108,7 @@ export function comboVisual(n) {
     const [de, a] = cores[i - 1], [ate, b] = cores[i], k = (n - de) / (ate - de), x = rgb(a), y = rgb(b);
     cor = '#' + x.map((v, j) => Math.round(v + (y[j] - v) * k).toString(16).padStart(2, '0')).join('');
   }
-  const tremor = n < tremeDe ? 0 : Math.min(1, (n - tremeDe + 1) / (maximo - tremeDe + 1));
+  const tremor = n < tremeDe ? 0 : tremeMin + (1 - tremeMin) * Math.min(1, (n - tremeDe) / (maximo - tremeDe));
   return { cor, tremor };
 }
 

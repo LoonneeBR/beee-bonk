@@ -24,10 +24,19 @@
       <span class="chip" title="Moedas: compre terrenos, torre e dash"><img src="./ui/i_coin.png" alt="Moedas"><b id="moedas">0</b></span>
             <span class="chip" title="Bonks"><img src="./ui/i_hammer.png" alt="Bonks"><b id="bonks">0</b></span>
     </div>
+    <div id="placar" title="Pontos ganhos; o bônus multiplica no fim da partida">
+      <canvas id="placarTitulo" class="letreiro" role="img"></canvas>
+      <canvas id="placarN" class="letreiro" role="img"></canvas>
+      <small id="placarMult"></small>
+    </div>
   </div>
   <!-- dica de interação (teclado); no toque vira o botão Usar -->
   <div id="usarDica" class="so-teclado" hidden><kbd>E</kbd> <span id="usarTxt"></span></div>
-  <div id="combo" role="status" hidden><b id="comboN">2x</b><small id="comboHits"></small></div>
+  <div id="combo" role="status" hidden>
+    <span class="fitinha"><canvas id="comboTitulo" class="letreiro" role="img"></canvas></span>
+    <canvas id="comboN" class="letreiro" role="img"></canvas>
+    <small id="comboHits"></small>
+  </div>
   <!-- TOPO: coluna central (chefe, cronômetros das missões e avisos), um abaixo do outro, sem sobrepor -->
   <div id="topo">
   <div id="chefeBox" hidden>

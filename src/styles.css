@@ -366,20 +366,31 @@ input { user-select: text; -webkit-user-select: text; }
 #notaFim { white-space: pre-line; }
 #notaFim { font-style: normal; font-weight: bold; font-size: 13px; color: #7a5a3a; margin-top: 4px; text-align: center; }
 
-/* COMBO — direita, no meio da tela: etiqueta "COMBO", número com contorno grosso e selo do multiplicador.
-   --cor e --tremor (0..1) vêm do jogo (config: COMBO_VISUAL); mude fonte e contorno aqui */
-#combo { position: fixed; right: 18px; top: 46%; translate: 0 -50%; rotate: -5deg; display: grid; justify-items: center; min-width: 150px; pointer-events: none; font-family: Impact, "Arial Black", var(--fonte); letter-spacing: 1px; }
-#combo::before { content: "COMBO"; z-index: 1; margin-bottom: -10px; padding: 1px 18px 2px; border: 3px solid var(--tinta); border-radius: 6px; background: var(--cor); color: #fff; font-size: 20px; letter-spacing: 4px; text-shadow: 0 2px 0 var(--tinta); box-shadow: 0 3px 0 #0005; }
-#combo b { font-weight: normal; font-style: italic; font-size: 92px; line-height: 1; color: var(--cor); padding: 0 8px; -webkit-text-stroke: 10px var(--tinta); paint-order: stroke fill; filter: drop-shadow(0 6px 0 #0006) drop-shadow(0 0 14px var(--cor)); }
-#combo small { margin-top: -6px; padding: 2px 14px 3px; border: 3px solid var(--tinta); border-radius: 999px; background: #fff3d4; color: var(--tinta); font-size: 17px; box-shadow: 0 3px 0 #0005; }
-#combo.treme b { animation: tremeCombo .14s linear infinite; }
+/* LETREIRO PIXELADO (src/letreiro.js): a altura define o tamanho; use múltiplos de 10px para pixels iguais */
+.letreiro { display: block; width: auto; image-rendering: pixelated; }
+
+/* PLACAR — direita, abaixo da pausa */
+#placar { position: fixed; top: 70px; right: 8px; display: grid; justify-items: center; gap: 2px; min-width: 104px; padding: 0 6px; border-style: solid; border-width: 10px; border-image: url(/ui/paper.png) 40 fill / 10px; zoom: var(--ui); }
+#placarTitulo { height: 20px; }
+#placarN { height: 40px; }
+#placarMult { font-weight: bold; font-size: 12px; }
+
+/* COMBO — direita, no meio da tela: fita "COMBO", número pixelado e placa do multiplicador.
+   --cor e --tremor (0..1) vêm do jogo (config: COMBO_VISUAL) */
+#combo { position: fixed; right: 18px; top: 52%; translate: 0 -50%; rotate: -5deg; display: grid; justify-items: center; min-width: 150px; pointer-events: none; }
+#combo .fitinha { z-index: 1; margin-bottom: -6px; padding: 0 6px 6px; border-style: solid; border-width: 0 30px; border-image: url(/ui/ribbon_blue.png) 0 80 fill / 0 30px; height: 44px; display: grid; place-content: center; }
+#comboTitulo { height: 30px; }
+#comboN { height: 90px; }
+#combo.fim #comboN { height: 60px; } /* total do combo: menor, o número é comprido */
+#combo small { margin-top: -2px; padding: 0 8px; border-style: solid; border-width: 7px; border-image: url(/ui/paper.png) 40 fill / 7px; font-weight: bold; font-size: 15px; }
+#combo.treme #comboN { animation: tremeCombo .14s linear infinite; }
 @keyframes tremeCombo {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   25% { transform: translate(calc(var(--tremor) * -8px), calc(var(--tremor) * 4px)) rotate(calc(var(--tremor) * -7deg)); }
   50% { transform: translate(calc(var(--tremor) * 7px), calc(var(--tremor) * -5px)) rotate(calc(var(--tremor) * 5deg)) scale(calc(1 + var(--tremor) * .1)); }
   75% { transform: translate(calc(var(--tremor) * -5px), calc(var(--tremor) * -3px)) rotate(calc(var(--tremor) * 3deg)); }
 }
-@media (prefers-reduced-motion: reduce) { #combo.treme b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #combo.treme #comboN { animation: none; } }
 
 /* CRONÔMETROS DAS MISSÕES — topo, centralizados */
 #relogios { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
@@ -389,7 +400,7 @@ input { user-select: text; -webkit-user-select: text; }
 .relogio.urgente b { color: #d5211a; animation: urgente .5s ease-in-out infinite alternate; }
 @keyframes urgente { to { transform: scale(1.18); } }
 #relogios[hidden], .relogio[hidden], #combo[hidden], #perigo[hidden] { display: none; }
-@media (max-height: 520px), (max-width: 720px) { #combo { right: 6px; top: 36%; min-width: 100px; } #combo::before { font-size: 13px; letter-spacing: 3px; padding: 0 10px 1px; margin-bottom: -6px; } #combo b { font-size: 54px; -webkit-text-stroke-width: 7px; } #combo small { font-size: 11px; padding: 0 8px 1px; } .relogio { padding: 0 10px; } .relogio b { font-size: 24px; } .relogio small { font-size: 11px; } }
+@media (max-height: 520px), (max-width: 720px) { #combo { right: 6px; top: 50%; min-width: 90px; } #combo .fitinha { height: 30px; padding-bottom: 4px; border-width: 0 20px; border-image-width: 0 20px; } #comboTitulo { height: 20px; } #comboN { height: 50px; } #combo.fim #comboN { height: 30px; } #combo small { font-size: 11px; border-width: 5px; border-image-width: 5px; padding: 0 4px; } #placar { top: 72px; min-width: 76px; border-width: 6px; border-image-width: 6px; } #placarTitulo { height: 20px; } #placarN { height: 20px; } #placarMult { font-size: 10px; } .relogio { padding: 0 10px; } .relogio b { font-size: 24px; } .relogio small { font-size: 11px; } }
 
 /* celular deitado: o topo central fica livre entre a vida e os botões; sobe e compacta para não cobrir o jogo */
 @media (max-height: 520px) and (min-width: 721px) {
@@ -410,3 +421,8 @@ input { user-select: text; -webkit-user-select: text; }
 #touch #btnUsar { right: 200px; bottom: 118px; width: 74px; height: 79px; font-size: 14px; background-image: url(/ui/round_blue.png); }
 #touch #btnUsar[hidden] { display: none; }
 #perdidas { margin-left: 4px; font-style: normal; font-weight: bold; color: #ff6a5a; }
+
+/* celular deitado: o placar vai para o lado da pausa e o combo sobe, para não cobrir os botões de toque */
+@media (max-height: 520px) { #placar { top: 6px; right: 148px; } #combo { top: 37%; } }
+/* celular em pé: chefe, cronômetros e avisos começam abaixo do placar */
+@media (max-width: 720px) and (min-height: 521px) { #topo { top: 102px; } }

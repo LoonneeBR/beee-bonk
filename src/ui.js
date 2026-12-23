@@ -1,5 +1,6 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
 import { sortearMelhorias, tetoMelhoria, totalOvelhas, ovelhasLiquidas, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
+import { desenharLetreiro, milhar } from './letreiro.js';
 import { MISSAO, PONTOS } from './config.js';
 
 const $ = (s) => document.querySelector(s);
@@ -62,6 +63,19 @@ export function criarUI() {
       // textos e combo só tocam no DOM quando mudam
       const dizer = (id, texto) => { const n = $(id); if (n.textContent !== texto) n.textContent = texto; };
       $('#perigo').hidden = !vidaCritica(e.vidas, e.vidaMax);
+      // letreiros pixelados (placar e combo): só redesenham quando o texto ou a cor mudam
+      const letreiro = (id, texto, cor) => {
+        const tela = $(id), chave = texto + cor;
+        if (tela.dataset.chave === chave) return;
+        tela.dataset.chave = chave;
+        tela.setAttribute('aria-label', texto);
+        desenharLetreiro(tela, texto, cor);
+      };
+      // placar: pontos já ganhos (os mesmos que sobem dos inimigos); o bônus ao lado multiplica no fim
+      const placar = resumoPontos(e);
+      letreiro('#placarTitulo', 'PONTOS', '#fff6df');
+      letreiro('#placarN', milhar(placar.base), '#ffd23f');
+      dizer('#placarMult', `bônus ×${placar.mult.toLocaleString('pt-BR')}`);
       // combo (2+ acertos): número = acertos seguidos; embaixo, o multiplicador em vigor. Ao acabar, mostra o total ganho.
       const caixa = $('#combo'), vivo = e.combo >= 2;
       if (resumoCombo && performance.now() > resumoCombo.ate) resumoCombo = null;
@@ -71,7 +85,9 @@ export function criarUI() {
         caixa.style.setProperty('--cor', v.cor);
         caixa.style.setProperty('--tremor', vivo ? v.tremor : 0);
         caixa.classList.toggle('treme', vivo && v.tremor > 0);
-        dizer('#comboN', vivo ? `${n}x` : `+${resumoCombo.pontos}`);
+        caixa.classList.toggle('fim', !vivo);
+        letreiro('#comboTitulo', 'COMBO', '#fff6df');
+        letreiro('#comboN', vivo ? `${n}x` : `+${milhar(resumoCombo.pontos)}`, vivo ? v.cor : '#ffd23f'); // dourado = pontos
         dizer('#comboHits', vivo ? `pontos ×${comboMult(n)}` : `pontos no combo ${n}x`);
       }
       // cronômetros das missões (topo, centralizados); piscam em vermelho nos últimos 5 s
