@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, totalOvelhas, ovelhasLiquidas, pontuar, comboMult, notaFileira, bonusVidas, resumoPontos, inserirNoRank, limparNome } from '../src/logic.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, sortearMelhorias, totalOvelhas, ovelhasLiquidas, pontuar, comboMult, notaFileira, bonusVidas, resumoPontos, inserirNoRank, limparNome, carregarAtivacao } from '../src/logic.js';
 import { MAPA, MELHORIAS } from '../src/config.js';
 
 test('altura: água, grama e platô', () => {
@@ -229,3 +229,19 @@ test('ovelha que morre pelo pastor sai da contagem e dos pontos', () => {
   assert.equal(ovelhasLiquidas({ salvos: 3, douradas: 2, perdidas: 3 }), 2);
   assert.equal(pontuar({ salvos: 10, vidasCompradas: 3 }) - pontuar({ salvos: 10, perdidas: 2, vidasCompradas: 3 }), 20);
 });
+
+test('ativação: carrega só parado, congela andando, zera ao sair e não repete sem sair', () => {
+  const c = { chave: null, t: 0, trava: null };
+  const alvo = { x: 5, z: 5, raio: 1 };
+  const passo = (o) => carregarAtivacao(c, { alvo, pastor: { x: 5, z: 5 }, parado: true, dt: 0.5, tempo: 1, ...o });
+  assert.equal(passo().progresso, 0.5);
+  assert.equal(passo({ parado: false }).progresso, 0.5);
+  passo({ alvo: null, pastor: { x: 9, z: 5 } });
+  assert.equal(passo().progresso, 0.5);
+  assert.equal(passo().ativou, true);
+  assert.equal(passo().ativou, false);
+  assert.equal(passo().progresso, 0);
+  passo({ alvo: null, pastor: { x: 9, z: 5 } });
+  assert.equal(passo().progresso, 0.5);
+});
+

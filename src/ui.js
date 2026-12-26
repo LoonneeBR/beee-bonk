@@ -103,11 +103,11 @@ export function criarUI() {
       relogio('#missao', m, m && `Missão: ${m.feitas}/${m.alvo} ${m.tipo === 'combo' ? 'de combo' : 'ovelhas'} · +${MISSAO.ouro} de ouro`);
       relogio('#corrida', cr, cr && `Corrida: ${cr.passou}/${cr.pontos.length} torres · não saia pelo portal`);
     },
-    /** Mostra a dica/botão de interação; sem texto, esconde. */
+    /** Mostra a dica de ativação (fique parado); sem texto, esconde. */
     usar(texto) {
       if ((ui.textoUsar ?? null) === (texto ?? null)) return;
       ui.textoUsar = texto ?? null;
-      $('#usarDica').hidden = $('#btnUsar').hidden = !texto;
+      $('#usarDica').hidden = !texto;
       $('#usarTxt').textContent = texto ?? '';
     },
     /** O combo acabou: mostra por um instante quantos pontos ele rendeu. */

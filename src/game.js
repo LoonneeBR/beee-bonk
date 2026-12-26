@@ -1,7 +1,7 @@
 // Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
 import * as THREE from 'three';
-import { CFG, CAMPANHA, MELHORIAS, MAPA, REGIOES, PONTOS, MISSAO, MINA, CORRIDA, MISSAO_COMBO, ALCANCE } from './config.js';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult, progressoTerritorio } from './logic.js';
+import { CFG, CAMPANHA, MELHORIAS, MAPA, REGIOES, PONTOS, MISSAO, MINA, CORRIDA, MISSAO_COMBO, ALCANCE, ATIVACAO } from './config.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult, progressoTerritorio, carregarAtivacao } from './logic.js';
 import { Billboard, Rotulo, RotuloPontos, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
 
@@ -38,7 +38,8 @@ export function criarJogo(cena, ui, mundo) {
   // o risco (Arquearia) acelera as ondas até o fim da partida
   const ondaAtual = () => ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, { ...terr(), risco: estado.risco });
   let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], aneisCorrida = [], caveira = null, caveiraProx = 0, flutuantes = [];
-  let usaveis = []; // o que está ao alcance neste quadro: E (ou Usar) aciona só o mais próximo
+  let usaveis = []; // o que está ao alcance neste quadro: só o mais próximo carrega
+  const carga = { chave: null, t: 0, trava: null, avisado: null };
 
   const terr = () => CAMPANHA.territorios[estado.territorio];
   /** Nome da folha de sprite do inimigo no território atual (ex.: raider_run_y). */
@@ -56,27 +57,59 @@ export function criarJogo(cena, ui, mundo) {
     cena.add(m);
     return m;
   }
+  /** Arco verde que enche em sentido horário, a partir do topo, por cima do círculo (filho dele). */
+  function desenharCarga(anel, raio, progresso) {
+    let arco = anel.userData.arco;
+    if (!arco) {
+      arco = anel.userData.arco = new THREE.Mesh(
+        new THREE.RingGeometry(raio - 0.18, raio + 0.02, 96, 1, Math.PI / 2, -Math.PI * 2).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x35e04a, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      arco.position.y = 0.008;
+      anel.add(arco);
+    }
+    arco.geometry.setDrawRange(0, Math.round(progresso * 96) * 6);
+    arco.visible = progresso > 0;
+  }
+  function descartarCarga(anel) {
+    const arco = anel.userData.arco;
+    if (!arco) return;
+    anel.remove(arco);
+    arco.geometry.dispose();
+    arco.material.dispose();
+    delete anel.userData.arco;
+  }
   function removerAlcance(m) {
+    descartarCarga(m);
     cena.remove(m);
     m.geometry.dispose();
     m.material.dispose();
   }
-  /** Marca o círculo como apagado; se o pastor está dentro, entra na disputa por E. */
-  function oferecerUso(anel, alvo, raio, texto, acao, alturaMax = 0.5) {
+  /** Deixa o círculo branco; se o pastor está dentro, entra na disputa. `impedido` é o motivo para não carregar. */
+  function oferecerUso(anel, alvo, raio, texto, acao, alturaMax = 0.5, impedido = null) {
     anel.material.color.set(0xffffff);
     anel.material.opacity = 0.4;
+    if (anel.userData.arco) anel.userData.arco.visible = false;
     const d = dist(alvo, pastor);
-    if (d <= raio && pastor.y <= alturaMax) usaveis.push({ d, anel, texto, acao });
+    if (d <= raio && pastor.y <= alturaMax) usaveis.push({ d, anel, texto, acao, impedido, x: alvo.x, z: alvo.z, raio });
   }
-  /** Destaca o mais próximo, mostra a dica e executa se o jogador pediu. */
-  function resolverUso(inp) {
+  /** Carrega o círculo mais próximo enquanto o pastor fica parado nele; cheio, executa a ação. */
+  function resolverUso(dt, inp) {
     const alvo = usaveis.sort((a, b) => a.d - b.d)[0];
     usaveis = [];
-    ui.usar(alvo?.texto);
-    if (!alvo) return;
-    alvo.anel.material.color.set(0xffd23f);
-    alvo.anel.material.opacity = 0.95;
-    if (inp.interagir && !ui.pausado) {
+    const impedido = alvo?.impedido;
+    const { progresso, ativou } = carregarAtivacao(carga, {
+      alvo: impedido ? null : alvo, pastor, dt, tempo: ATIVACAO.tempo,
+      parado: Math.hypot(inp.x, inp.z) < ATIVACAO.zonaMorta,
+    });
+    // sem ouro ou nível: avisa o motivo uma vez por visita ao círculo
+    if (impedido && carga.avisado !== alvo.anel) ui.avisar(impedido);
+    carga.avisado = impedido ? alvo.anel : null;
+    ui.usar(alvo && !impedido && !carga.trava ? alvo.texto : null);
+    if (!alvo || impedido) return;
+    desenharCarga(alvo.anel, alvo.raio, progresso);
+    if (ativou && !ui.pausado) {
+      alvo.anel.userData.arco.visible = false;
       ui.usar(null);
       alvo.acao();
     }
@@ -275,6 +308,7 @@ export function criarJogo(cena, ui, mundo) {
 
   function reiniciar() {
     limparMundo();
+    Object.assign(carga, { chave: null, t: 0, trava: null, avisado: null });
     if (pastor) remover(pastor);
     mundo.fechar();
     mods = { velocidade: 1, quiques: CFG.quiquesBase, forca: 1, pulo: 1, curral: 1, ima: 1 };
@@ -943,6 +977,7 @@ export function criarJogo(cena, ui, mundo) {
     for (const m of p.setas) { m.geometry.dispose(); m.material.dispose(); }
     p.moeda.descartar();
     p.rotulo.descartar();
+    descartarCarga(p.anel);
     p.anel.geometry.dispose();
     p.anel.material.dispose();
   }
@@ -1008,11 +1043,10 @@ export function criarJogo(cena, ui, mundo) {
       p.moeda.mesh.position.y = 0.45 + Math.sin(estado.tempo * 3) * 0.08;
       p.moeda.animar(0, 1);
       const acao = def.tipo === 'expansao' ? 'Comprar terreno' : `Comprar ${def.nome}`;
-      oferecerUso(p.anel, def, ALCANCE.placa, acao, () => {
-        if (tem) return comprarPonto(p, custo);
-        const falta = custo - estado.moedas;
-        ui.avisar(trancado ? `Precisa do nível ${nivelReq}: leve ovelhas ao curral!` : `Falta${falta > 1 ? 'm' : ''} ${falta} moeda${falta > 1 ? 's' : ''}`);
-      });
+      const falta = custo - estado.moedas;
+      const impedido = tem ? null
+        : trancado ? `Precisa do nível ${nivelReq}: leve ovelhas ao curral!` : `Falta${falta > 1 ? 'm' : ''} ${falta} moeda${falta > 1 ? 's' : ''}`;
+      oferecerUso(p.anel, def, ALCANCE.placa, acao, () => comprarPonto(p, custo), 0.5, impedido);
     }
   }
 
@@ -1732,7 +1766,7 @@ export function criarJogo(cena, ui, mundo) {
       atualizarCorrida(dt);
       atualizarCaveira(dt);
       atualizarPortal(dt);
-      resolverUso(inp);
+      resolverUso(dt, inp);
       atualizarSetas();
       entregarNoCurral(dt);
       atualizarRotuloCurral();

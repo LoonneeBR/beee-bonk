@@ -94,7 +94,11 @@ export const MISSAO = { ouro: 40, alvo: [12, 15], segPorOvelha: 2, folga: 0, pri
 // Outra missão da Caveira: emendar N acertos seguidos antes do tempo acabar.
 export const MISSAO_COMBO = { alvo: 100, tempo: 60, chance: 0.5 }; // alvo = acertos seguidos; chance = quantas ofertas são de combo
 
-// Raio (em tiles) do círculo de interação: dentro dele, E (ou o botão Usar) interage.
+// Ativação por permanência: ficar parado no círculo por `tempo` segundos ativa. `zonaMorta` é o quanto
+// o joystick pode tremer (0 a 1) sem contar como movimento.
+export const ATIVACAO = { tempo: 1.2, zonaMorta: 0.2 };
+
+// Raio (em tiles) do círculo de interação: ficar parado dentro dele carrega a ativação.
 export const ALCANCE = { placa: 1.2, loja: 1.8, caveira: 1.4, portal: 1.7 };
 
 // Visual do indicador de combo (pelo nº de acertos seguidos): cores e a partir de quando treme.

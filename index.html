@@ -30,8 +30,8 @@
       <small id="placarMult"></small>
     </div>
   </div>
-  <!-- dica de interação (teclado); no toque vira o botão Usar -->
-  <div id="usarDica" class="so-teclado" hidden><kbd>E</kbd> <span id="usarTxt"></span></div>
+  <!-- dica de ativação: aparece enquanto o pastor está num círculo -->
+  <div id="usarDica" hidden>Fique parado: <span id="usarTxt"></span></div>
   <div id="combo" role="status" hidden>
     <span class="fitinha"><canvas id="comboTitulo" class="letreiro" role="img"></canvas></span>
     <canvas id="comboN" class="letreiro" role="img"></canvas>
@@ -63,7 +63,6 @@
     <button id="btnDash" type="button" hidden>Dash</button>
     <button id="btnSlam" type="button" hidden>Impacto</button>
     <button id="btnThrow" type="button">Bonk!</button>
-    <button id="btnUsar" type="button" hidden>Usar</button>
   </div>
 
   <!-- CAPA: primeira tela; qualquer clique/toque leva ao menu e libera o áudio -->
@@ -96,7 +95,7 @@
             <span class="so-toque"><b class="joy"></b><b class="pula">Pular</b></span>
           </div>
           <h3>1. Mexa-se</h3>
-          <p><span class="so-teclado">WASD ou setas andam; Espaço pula.</span><span class="so-toque">Joystick anda; Pular, bem, pula.</span> Encoste nas ovelhas para juntá-las. Num círculo, <span class="so-teclado">aperte <kbd>E</kbd></span><span class="so-toque">toque em Usar</span>.</p>
+          <p><span class="so-teclado">WASD ou setas andam; Espaço pula.</span><span class="so-toque">Joystick anda; Pular, bem, pula.</span> Encoste nas ovelhas para juntá-las. Num círculo, fique parado até a linha verde fechar.</p>
         </article>
         <article class="dica">
           <div class="figura"><img src="./ui/i_sheep.png" alt=""><img src="./ui/i_house.png" alt=""></div>

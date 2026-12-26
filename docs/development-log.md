@@ -212,3 +212,10 @@
 - Botão "Continuar" libera após 2 s; Esc não pula o cartaz.
 - A trilha das torres virou a classe `.trajeto`, usada também no fim de jogo.
 - Testes: 25 passaram; build ok. Fluxo do portal conferido no navegador (amarelo → vermelho, estado forçado) em 1024x768, 740x360 e 375x812. Chegada ao preto não foi aberta.
+
+## 2026-12-26 — Ativação por permanência e revisão mobile
+- E e botão Usar removidos: ficar parado 1,2 s no círculo ativa (`ATIVACAO` em `config.js`); arco verde enche em sentido horário. Andar dentro congela, sair zera, e depois de ativar é preciso sair do círculo para rearmar.
+- Sem ouro ou nível não carrega; o motivo aparece uma vez por visita.
+- Mobile: ⛶ e pausa respondem ao segundo dedo (com o joystick pressionado); margens para entalhe (safe-area).
+- Testes: 26 passaram; build ok. No navegador simulado (375x812 e 740x360): compra, loja, monge, risco, portal com chefe, arco, botões e margens de entalhe forçadas. Caveira não testada; sem aparelho real.
+- Pular e Impacto subiram no toque para o selo "Entrar com VibeJam" (SDK) não os cobrir.

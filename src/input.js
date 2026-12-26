@@ -1,7 +1,7 @@
 // Entrada unificada: teclado, mouse e toque viram { x, z, pular, lancar, dash }.
 const teclas = new Set();
 const toque = { x: 0, z: 0 };
-let pediuPulo = false, pediuLance = false, pediuDash = false, pediuImpacto = false, pediuUsar = false;
+let pediuPulo = false, pediuLance = false, pediuDash = false, pediuImpacto = false;
 let clique = null; // onde o jogador clicou/tocou na cena: main.js descobre se há um inimigo ali
 
 export function iniciarEntrada(canvas) {
@@ -15,7 +15,6 @@ export function iniciarEntrada(canvas) {
     if (e.repeat) return;
     teclas.add(e.code);
     if (e.code === 'Space') pediuPulo = true;
-    if (e.code === 'KeyE') pediuUsar = true;
     if (e.code === 'KeyJ' || e.code === 'KeyK') pediuLance = true;
     if (e.code === 'ControlLeft' || e.code === 'ControlRight' || e.code === 'KeyC') pediuImpacto = true;
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyL') pediuDash = true;
@@ -54,7 +53,6 @@ export function iniciarEntrada(canvas) {
   document.querySelector('#btnJump').addEventListener('pointerdown', () => { pediuPulo = true; });
   document.querySelector('#btnDash').addEventListener('pointerdown', () => { pediuDash = true; });
   document.querySelector('#btnSlam').addEventListener('pointerdown', () => { pediuImpacto = true; });
-  document.querySelector('#btnUsar').addEventListener('pointerdown', () => { pediuUsar = true; });
   document.querySelector('#btnThrow').addEventListener('pointerdown', () => { pediuLance = true; });
 }
 
@@ -64,8 +62,8 @@ export function lerEntrada() {
   let z = t('KeyS', 'ArrowDown') - t('KeyW', 'ArrowUp') + toque.z;
   const m = Math.hypot(x, z);
   if (m > 1) { x /= m; z /= m; }
-  const r = { x, z, pular: pediuPulo, lancar: pediuLance, dash: pediuDash, impacto: pediuImpacto, interagir: pediuUsar, clique };
+  const r = { x, z, pular: pediuPulo, lancar: pediuLance, dash: pediuDash, impacto: pediuImpacto, clique };
   clique = null;
-  pediuPulo = pediuLance = pediuDash = pediuImpacto = pediuUsar = false;
+  pediuPulo = pediuLance = pediuDash = pediuImpacto = false;
   return r;
 }

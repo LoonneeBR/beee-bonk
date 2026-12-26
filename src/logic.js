@@ -162,3 +162,21 @@ export function inserirNoRank(rank, novo, limite = 10) {
   const lista = [...rank, novo].sort((a, b) => b.pontos - a.pontos).slice(0, limite);
   return { lista, posicao: lista.indexOf(novo) };
 }
+
+/**
+ * Um passo da ativação por permanência. `c` é o estado { chave, t, trava } e é alterado aqui.
+ * `alvo` é o círculo { x, z, raio } em que o pastor está (ou null). Só carrega parado; andar dentro do
+ * círculo congela; sair zera. Depois de ativar, o mesmo círculo só rearma quando o pastor sair dele.
+ */
+export function carregarAtivacao(c, { alvo, pastor, parado, dt, tempo }) {
+  if (c.trava && Math.hypot(pastor.x - c.trava.x, pastor.z - c.trava.z) > c.trava.raio) c.trava = null;
+  const chave = alvo ? `${alvo.x},${alvo.z}` : null;
+  if (chave !== c.chave) { c.chave = chave; c.t = 0; }
+  if (!alvo || (c.trava && chave === `${c.trava.x},${c.trava.z}`)) return { progresso: 0, ativou: false };
+  if (parado) c.t += dt;
+  const progresso = Math.min(1, c.t / tempo);
+  if (progresso < 1) return { progresso, ativou: false };
+  c.t = 0;
+  c.trava = { x: alvo.x, z: alvo.z, raio: alvo.raio };
+  return { progresso: 1, ativou: true };
+}

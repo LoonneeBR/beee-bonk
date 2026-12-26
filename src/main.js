@@ -185,6 +185,13 @@ function abrir(tela) {
   ui.mostrar(tela);
 }
 
+/** Botão usável durante a partida: o segundo dedo (o primeiro está no joystick) não gera "click". */
+function aoTocar(botao, acao) {
+  let tocado = 0; // se o navegador mandar o "click" depois do toque, não aciona duas vezes
+  botao.onclick = () => { if (performance.now() - tocado > 500) acao(); };
+  botao.addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary) { tocado = performance.now(); acao(); } });
+}
+
 function ligarMenus() {
   const entrar = () => {
     if (ui.tela !== 'capa' || !$('#capaToque').dataset.pronto) return;
@@ -215,7 +222,7 @@ function ligarMenus() {
   };
   $('#btnQuit').onclick = irAoMenu;
   $('#btnResume').onclick = continuar;
-  $('#btnPause').onclick = pausar;
+  aoTocar($('#btnPause'), pausar);
 
   /* TELA CHEIA: botão ⛶ e entrada automática no 1º toque em aparelhos de toque (precisa de gesto do usuário).
      Não existe no iPhone/Safari: lá o botão fica escondido. */
@@ -236,7 +243,7 @@ function ligarMenus() {
   });
   if (document.fullscreenEnabled) {
     $('#btnTelaCheia').hidden = false;
-    $('#btnTelaCheia').onclick = telaCheia;
+    aoTocar($('#btnTelaCheia'), telaCheia);
     document.addEventListener('fullscreenchange', () => { $('#btnTelaCheia').textContent = document.fullscreenElement ? '✕' : '⛶'; });
   }
   $('#btnRank').onclick = () => abrirRank();

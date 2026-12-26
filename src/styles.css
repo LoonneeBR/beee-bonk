@@ -414,12 +414,12 @@ input { user-select: text; -webkit-user-select: text; }
   #toast { font-size: 17px; }
 }
 
-/* INTERAÇÃO: dica "E" (teclado) e botão Usar (toque); ajuste cores e posição aqui */
+/* ATIVAÇÃO: dica "Fique parado"; ajuste cores e posição aqui */
 #usarDica { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; padding: 8px 18px 10px; border: 3px solid var(--tinta); border-radius: 12px; background: #fff6df; color: var(--tinta); font: bold 18px var(--fonte); white-space: nowrap; pointer-events: none; }
-#usarDica kbd { display: inline-block; min-width: 26px; margin-right: 6px; border: 2px solid var(--tinta); border-radius: 6px; background: #ffd23f; text-align: center; }
 #usarDica[hidden], #perdidas[hidden] { display: none; }
-#touch #btnUsar { right: 200px; bottom: 118px; width: 74px; height: 79px; font-size: 14px; background-image: url(/ui/round_blue.png); }
-#touch #btnUsar[hidden] { display: none; }
+/* no toque: deitado fica entre o joystick e os botões; em pé sobe para cima deles */
+@media (pointer: coarse) { #usarDica { bottom: calc(10px + env(safe-area-inset-bottom)); font-size: 14px; padding: 5px 10px 7px; } }
+@media (pointer: coarse) and (orientation: portrait) { #usarDica { bottom: calc(260px + env(safe-area-inset-bottom)); } }
 #perdidas { margin-left: 4px; font-style: normal; font-weight: bold; color: #ff6a5a; }
 
 /* celular deitado: o placar vai para o lado da pausa e o combo sobe, para não cobrir os botões de toque */
@@ -443,3 +443,18 @@ input { user-select: text; -webkit-user-select: text; }
 @keyframes terrTorre { from { transform: scale(.6); } }
 @media (max-height: 520px) { #terrSub { font-size: 15px; } #terrLista { font-size: 12px; line-height: 1.35; } .terr-levo { font-size: 11px; } #territorio .painel { gap: 4px; } #territorio .fita { height: 60px; line-height: 44px; font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { #territorio, #territorio * { animation: none !important; } }
+
+/* ENTALHE E BARRA DO SISTEMA (celular): margem segura somada à posição de HUD e botões */
+:root { --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); }
+#hud { margin: var(--sat) 0 0 var(--sal); }
+#hud #placar { margin: var(--sat) var(--sar) 0 0; }
+#btnPause, #btnTelaCheia { margin: var(--sat) var(--sar) 0 0; }
+#topo { margin-top: var(--sat); }
+#combo { margin-right: var(--sar); }
+#touch #stick { margin: 0 0 var(--sab) var(--sal); }
+#touch button { margin: 0 var(--sar) var(--sab) 0; }
+/* selo "Entrar com VibeJam" (SDK, não escala com --ui): sobe Pular e Impacto para não ficarem embaixo dele */
+@media (pointer: coarse) {
+  #touch #btnJump { bottom: calc(60px / var(--ui)); }
+  #touch #btnSlam { bottom: calc(60px / var(--ui) + 88px); }
+}
