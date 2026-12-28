@@ -1,7 +1,7 @@
 // Estado e regras em tempo real: pastor, rebanho, inimigos, moedas, expansões, chefe e territórios.
 import * as THREE from 'three';
 import { CFG, CAMPANHA, MELHORIAS, MAPA, REGIOES, PONTOS, MISSAO, MINA, CORRIDA, MISSAO_COMBO, ALCANCE, ATIVACAO } from './config.js';
-import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, comboMult, progressoTerritorio, carregarAtivacao } from './logic.js';
+import { alturaEm, pontoNaTrilha, forcaDoBonk, proximaMeta, dentro, ondaEm, curralNo, custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, trazerPara, comboMult, progressoTerritorio, carregarAtivacao } from './logic.js';
 import { Billboard, Rotulo, RotuloPontos, sombra, material } from './sprites.js';
 import { som, beee } from './audio.js';
 
@@ -298,7 +298,7 @@ export function criarJogo(cena, ui, mundo) {
     for (let i = 0; i < CFG.ovelhasNoMapa; i++) novaOvelha();
     // três ovelhas já perto, para o primeiro bonk acontecer nos primeiros segundos
     ovelhas.slice(0, 3).forEach((o, i) => { o.x = [17.6, 21.4, 22.4][i]; o.z = 18.5; o.y = 0; });
-    estado.layout = sortearConstrucoes(Object.keys(REGIOES_INFO), Math.random, estado.territorio <= 1); // muda a cada partida e a cada território
+    estado.layout = sortearConstrucoes(Object.keys(REGIOES_INFO), Math.random); // muda a cada partida e a cada território
     for (const [regiao, r] of Object.entries(REGIOES_INFO)) marcadores.push(criarMarcador({ tipo: 'expansao', regiao, nome: r.nome, x: r.px, z: r.pz }));
     estado.compras = {};
     estado.expansoes = 0;
@@ -1010,6 +1010,8 @@ export function criarJogo(cena, ui, mundo) {
     const { def } = p;
     efeito('dust', def.x, 0, def.z, 1.6);
     if (def.tipo === 'expansao') {
+      // no primeiro território, o primeiro terreno comprado é sempre o do comerciante
+      if (estado.territorio === 0 && estado.expansoes === 0) estado.layout = trazerPara(estado.layout, def.regiao, 'comerciante');
       estado.expansoes++;
       estado.compras[def.regiao] = true;
       mundo.abrir(def.regiao);
@@ -1399,7 +1401,7 @@ export function criarJogo(cena, ui, mundo) {
 
   /** O monge aparece nos territórios 1 e 2 e dá UMA bênção grátis por território (dash ou pulo duplo). */
   const habilidadesLivres = () => [!estado.dash && 'dash', !estado.pulo2 && 'pulo2', !estado.impacto && 'impacto'].filter(Boolean);
-  const bencaoDisponivel = () => estado.territorio <= 1 && !estado.bencao && habilidadesLivres().length > 0;
+  const bencaoDisponivel = () => !estado.bencao && habilidadesLivres().length > 0;
 
   /** Mosteiro: SÓ bênção (grátis, uma por território): dash ou pulo duplo. */
   function itensMonge() {

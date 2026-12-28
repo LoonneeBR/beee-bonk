@@ -52,18 +52,23 @@ export function custoExpansao(n, territorio = 0) {
 export const nivelExigido = (n, territorio = 0) => (CAMPANHA.nivelExpansao[n] ?? 99) + territorio * 2;
 
 /**
- * Sorteia que construção nasce em cada região: 1 mosteiro (bênção do monge, só nos 2 primeiros
- * territórios), 1 quartel (ovelha-bomba), 1 comerciante, 1 arquearia (risco) e o resto torres de arqueiro.
+ * Sorteia que construção nasce em cada região: 1 mosteiro (bênção do monge), 1 quartel (ovelha-bomba), 1 comerciante, 1 arquearia (risco) e o resto torres de arqueiro.
  * `acaso` (0..1) é injetável para teste.
  */
-export function sortearConstrucoes(regioes, acaso = Math.random, comMosteiro = true) {
-  const base = [comMosteiro ? 'mosteiro' : 'torre', 'quartel', 'comerciante', 'arquearia'];
+export function sortearConstrucoes(regioes, acaso = Math.random) {
+  const base = ['mosteiro', 'quartel', 'comerciante', 'arquearia'];
   const tipos = regioes.map((_, i) => base[i] ?? 'torre');
   for (let i = tipos.length - 1; i > 0; i--) { // Fisher-Yates
     const j = Math.floor(acaso() * (i + 1));
     [tipos[i], tipos[j]] = [tipos[j], tipos[i]];
   }
   return Object.fromEntries(regioes.map((r, i) => [r, tipos[i]]));
+}
+
+/** Troca de lugar no sorteio para que `tipo` nasça em `regiao`. */
+export function trazerPara(layout, regiao, tipo) {
+  const outra = Object.keys(layout).find((r) => layout[r] === tipo);
+  return outra ? { ...layout, [outra]: layout[regiao], [regiao]: tipo } : layout;
 }
 
 /** Retângulo do curral no nível de melhoria informado. */

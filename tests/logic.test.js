@@ -65,7 +65,7 @@ test('ranking ordena, limita a 10 e informa a posição', () => {
 });
 
 // ---- campanha (fase 3 e 4) ----
-import { custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes } from '../src/logic.js';
+import { custoExpansao, nivelExigido, tetoMelhoria, sortearConstrucoes, trazerPara } from '../src/logic.js';
 import { abrirRegiao, resetarMapa, REGIOES } from '../src/mapa.js';
 import { CAMPANHA } from '../src/config.js';
 
@@ -114,7 +114,9 @@ test('sorteio: 1 mosteiro, 1 quartel, 1 comerciante e o resto torres, em lugares
     assert.equal(tipos.filter((x) => x === 'comerciante').length, 1);
     assert.equal(tipos.filter((x) => x === 'arquearia').length, 1);
     assert.equal(tipos.filter((x) => x === 'torre').length, 4);
-    assert.ok(!Object.values(sortearConstrucoes(regioes, Math.random, false)).includes('mosteiro'), 'sem mosteiro no 3º território');
+    const trocado = trazerPara(l, regioes[0], 'comerciante');
+    assert.equal(trocado[regioes[0]], 'comerciante');
+    assert.deepEqual(Object.values(trocado).sort(), tipos.slice().sort(), 'a troca não cria nem perde construção');
     vistos.add(Object.keys(l).find((r) => l[r] === 'mosteiro'));
   }
   assert.ok(vistos.size > 3, 'o mosteiro muda de lugar');

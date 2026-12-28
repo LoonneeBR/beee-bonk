@@ -228,3 +228,8 @@
 - Curral: cresce 0,4 tile a cada Nv do território (e a cada "Curral maior"), até 5x5, com poeira nos cantos; volta a ficar pequeno num território novo.
 - Missão recusada: a Caveira vai embora e só volta após o intervalo de missões (também na corrida).
 - Testes: 26 passaram; build ok. No navegador: recusa e crescimento em 3 níveis. Recusa da corrida e troca de território não foram abertas na tela.
+
+## 2026-12-28 — Monge no 3º território e comerciante no primeiro terreno
+- O mosteiro passa a nascer nos 3 territórios: há uma bênção em cada um (dash, pulo duplo e impacto).
+- No território amarelo, o primeiro terreno comprado traz sempre o comerciante; nos demais segue o sorteio.
+- Testes: 26 passaram; build ok. No navegador (estado forçado): 1ª compra trouxe o comerciante; no 3º território o monge abriu a loja de bênçãos.
