@@ -28,7 +28,7 @@ export const CFG = {
 export { MAPA, REGIOES, ORIGEM } from './mapa.js';
 
 // Curral quadrado: começa com 1,5 tile de lado (1/4 da área máxima) e cresce a cada melhoria.
-export const CURRAL = { cx: 19.5, cz: 15.5, lado: 1.5, passo: 0.5 };
+export const CURRAL = { cx: 19.5, cz: 15.5, lado: 1.5, passo: 0.4, max: 5 }; // cresce `passo` tiles por Nv do território, até `max`
 
 // Melhorias: `max` é o total na campanha inteira, liberado aos poucos (1/3 por território).
 // Somados: 12 níveis no amarelo, 22 no vermelho e 34 no preto.
@@ -96,7 +96,7 @@ export const MISSAO_COMBO = { alvo: 100, tempo: 60, chance: 0.5 }; // alvo = ace
 
 // Ativação por permanência: ficar parado no círculo por `tempo` segundos ativa. `zonaMorta` é o quanto
 // o joystick pode tremer (0 a 1) sem contar como movimento.
-export const ATIVACAO = { tempo: 0.6, zonaMorta: 0.2 };
+export const ATIVACAO = { tempo: 0.4, zonaMorta: 0.2 };
 
 // Raio (em tiles) do círculo de interação: ficar parado dentro dele carrega a ativação.
 export const ALCANCE = { placa: 1.2, loja: 1.8, caveira: 1.4, portal: 1.7 };

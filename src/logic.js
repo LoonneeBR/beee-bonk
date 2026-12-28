@@ -68,7 +68,7 @@ export function sortearConstrucoes(regioes, acaso = Math.random, comMosteiro = t
 
 /** Retângulo do curral no nível de melhoria informado. */
 export function curralNo(nivel) {
-  const lado = CURRAL.lado + CURRAL.passo * nivel;
+  const lado = Math.min(CURRAL.max, CURRAL.lado + CURRAL.passo * nivel);
   return { x: CURRAL.cx - lado / 2, z: CURRAL.cz - lado / 2, w: lado, d: lado };
 }
 

@@ -318,7 +318,7 @@ export function criarJogo(cena, ui, mundo) {
       tempo: 0, tempoTerr: 0, salvos: 0, bonks: 0, vidas: CFG.coracoes, vidaMax: CFG.coracoes, niveis: {}, nivel: 0,
       meta: CFG.metaMelhoria, onda: 4, recarga: 0, invencivel: 0, curralEspera: 0,
       combo: 0, comboT: 0, comboMax: 0, comboPontos: 0, abates: 0, pontosAbate: 0, douradas: 0, fileiraMax: 0, vidasCompradas: 0, missoes: 0, perdidas: 0, risco: 0, riscoTerr: 0, corrida: null, corridasFeitas: 0, corridaInvalida: false, corridaTerr: false, missao: null, missaoEm: acaso(...MISSAO.primeira),
-      moedas: 0, territorio: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, rebanhoSalvo: false, tempoParado: 0, loja: false, lojaComprou: {},
+      moedas: 0, territorio: 0, nivelBase: 0, bencao: false, dash: false, pulo2: false, impacto: false, dashT: 0, dashRecarga: 0, vitoria: false, rebanhoSalvo: false, tempoParado: 0, loja: false, lojaComprou: {},
     };
     pastor = ator('pawn_idle', CFG.inicio.x, CFG.inicio.z, 1, 0.35);
     trilha = [{ x: pastor.x, z: pastor.z }];
@@ -337,6 +337,9 @@ export function criarJogo(cena, ui, mundo) {
     limparMundo();
     mundo.fechar();
     estado.territorio++;
+    estado.nivelBase = estado.nivel; // o curral recomeça pequeno e volta a crescer no território novo
+    curral = curralNo(estado.niveis.curral ?? 0);
+    mundo.ajustarCurral(curral);
     estado.rebanhoSalvo = false;
     estado.tempoTerr = 0;
     estado.onda = 6;
@@ -913,11 +916,21 @@ export function criarJogo(cena, ui, mundo) {
     }
     if (estado.salvos >= estado.meta) {
       estado.nivel++;
+      crescerCurral();
       estado.metaAnterior = estado.meta;
       estado.meta = proximaMeta(estado.meta, estado.nivel);
       som.nivel();
       if (!ui.oferecerMelhoria(estado.niveis, aplicarMelhoria, estado.territorio)) estado.vidas = estado.vidaMax; // tudo no máximo: cura
     }
+  }
+
+  /** O curral ganha um degrau a cada Nv deste território (e a cada "Curral maior"); poeira nos cantos mostra a mudança. */
+  function crescerCurral() {
+    const novo = curralNo(estado.nivel - estado.nivelBase + (estado.niveis.curral ?? 0));
+    if (novo.w === curral.w) return;
+    curral = novo;
+    mundo.ajustarCurral(curral);
+    for (const x of [curral.x, curral.x + curral.w]) for (const z of [curral.z, curral.z + curral.d]) efeito('dust', x, 0, z, 1.5);
   }
 
   function aplicarMelhoria(id) {
@@ -929,8 +942,7 @@ export function criarJogo(cena, ui, mundo) {
     if (id === 'ima') mods.ima += 0.6; // alcance 2,4 → 4,2 → 6,0 → 7,9
     if (id === 'curral') {
       mods.curral *= 1.3;
-      curral = curralNo(nivel);
-      mundo.ajustarCurral(curral);
+      crescerCurral();
     }
     if (id === 'coracao') {
       estado.vidaMax++;
@@ -1260,6 +1272,12 @@ export function criarJogo(cena, ui, mundo) {
     }
     oferecerUso(c.anel, c, ALCANCE.caveira, 'Falar com a Caveira', () => falarComCaveira(c.oferta));
   }
+  /** Missão recusada: a Caveira some e só volta depois de um intervalo (vale também para a corrida). */
+  function dispensarCaveira() {
+    removerCaveira();
+    estado.missaoEm = caveiraProx = acaso(...MISSAO.intervalo);
+    ui.avisar('A Caveira foi embora...');
+  }
   function falarComCaveira(o) {
     if (o.tipo === 'corrida') {
       const plano = planoCorrida();
@@ -1268,6 +1286,7 @@ export function criarJogo(cena, ui, mundo) {
         icone: 'caveira',
         texto: `Passe por todas as ${plano.pontos.length} torres em ${plano.tempo}s. Vencer dá +${Math.round(PONTOS.corrida * 100)}% nos pontos. Atenção: se sair pelo portal antes de terminar, o bônus de corrida é perdido.`,
         aceitar: () => { removerCaveira(); iniciarCorrida(plano); },
+        recusar: dispensarCaveira,
       });
     } else {
       const combo = o.tipo === 'combo';
@@ -1282,6 +1301,7 @@ export function criarJogo(cena, ui, mundo) {
           estado.missao = { tipo: o.tipo, alvo: o.alvo, feitas: 0, resta };
           ui.banner(`Missão: ${combo ? `combo de ${o.alvo}` : `${o.alvo} ovelhas`} em ${resta}s`, '#ffd23f');
         },
+        recusar: dispensarCaveira,
       });
     }
   }

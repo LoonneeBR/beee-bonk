@@ -14,7 +14,7 @@ test('altura: água, grama e platô', () => {
 test('mapa é retangular, com borda de água e curral em terra plana', () => {
   assert.ok(MAPA.every((l) => l.length === MAPA[0].length));
   assert.ok(!/[12]/.test(MAPA[0] + MAPA.at(-1)));
-  const c = curralNo(MELHORIAS.find((m) => m.id === 'curral').max);
+  const c = curralNo(99); // maior curral possível
   for (let z = c.z; z <= c.z + c.d; z += 0.25)
     for (let x = c.x; x <= c.x + c.w; x += 0.25) assert.equal(alturaEm(MAPA, x, z), 0);
 });
@@ -44,8 +44,9 @@ test('dificuldade sobe com o tempo e respeita os limites', () => {
   assert.ok(fim.chanceGrandao <= 0.4);
 });
 
-test('curral começa com 1/4 da área máxima e cresce', () => {
-  assert.equal(curralNo(0).w * curralNo(0).d * 4, curralNo(3).w * curralNo(3).d);
+test('curral começa pequeno, cresce a cada nível e para no máximo', () => {
+  for (let n = 0; n < 8; n++) assert.ok(curralNo(n + 1).w - curralNo(n).w > 0.3);
+  assert.equal(curralNo(99).w, 5);
 });
 
 test('melhorias respeitam o limite', () => {

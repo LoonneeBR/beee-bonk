@@ -222,3 +222,9 @@
 
 ## 2026-12-28 — Ativação mais rápida
 - `ATIVACAO.tempo` de 1,2 s para 0,6 s (ajuste feito pelo autor). Testes: 26 passaram; build ok.
+
+## 2026-12-28 — Ativação em 0,4 s, curral que cresce por nível e recusa da Caveira
+- `ATIVACAO.tempo` em 0,4 s (ajuste do autor).
+- Curral: cresce 0,4 tile a cada Nv do território (e a cada "Curral maior"), até 5x5, com poeira nos cantos; volta a ficar pequeno num território novo.
+- Missão recusada: a Caveira vai embora e só volta após o intervalo de missões (também na corrida).
+- Testes: 26 passaram; build ok. No navegador: recusa e crescimento em 3 níveis. Recusa da corrida e troca de território não foram abertas na tela.
