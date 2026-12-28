@@ -96,7 +96,7 @@ export const MISSAO_COMBO = { alvo: 100, tempo: 60, chance: 0.5 }; // alvo = ace
 
 // Ativação por permanência: ficar parado no círculo por `tempo` segundos ativa. `zonaMorta` é o quanto
 // o joystick pode tremer (0 a 1) sem contar como movimento.
-export const ATIVACAO = { tempo: 1.2, zonaMorta: 0.2 };
+export const ATIVACAO = { tempo: 0.6, zonaMorta: 0.2 };
 
 // Raio (em tiles) do círculo de interação: ficar parado dentro dele carrega a ativação.
 export const ALCANCE = { placa: 1.2, loja: 1.8, caveira: 1.4, portal: 1.7 };

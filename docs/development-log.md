@@ -219,3 +219,6 @@
 - Mobile: ⛶ e pausa respondem ao segundo dedo (com o joystick pressionado); margens para entalhe (safe-area).
 - Testes: 26 passaram; build ok. No navegador simulado (375x812 e 740x360): compra, loja, monge, risco, portal com chefe, arco, botões e margens de entalhe forçadas. Caveira não testada; sem aparelho real.
 - Pular e Impacto subiram no toque para o selo "Entrar com VibeJam" (SDK) não os cobrir.
+
+## 2026-12-28 — Ativação mais rápida
+- `ATIVACAO.tempo` de 1,2 s para 0,6 s (ajuste feito pelo autor). Testes: 26 passaram; build ok.
