@@ -241,3 +241,9 @@
 - Curral cresce só até x=18, para não cobrir as casas. Três cartões novos na chegada ao vermelho.
 - Servidor do ranking: sem mudança (entregas e atropelamentos entram nos contadores já validados).
 - Testes: 26 passaram; build ok. No navegador (estado forçado): resgate, casinha, coleta, ossos, montaria, pulo, curral 5x5, portal montado e cartões em 1024x768, 740x360 e 375x812. Não testado: partida jogada, aparelho real, chefe contra a montaria.
+
+### Correções após revisão
+- Soltar o Max só no vermelho agora cria a casinha na hora.
+- Casinha custa 120 (antes 60). Max leva 3 ovelhas, descansa 16 s: cerca de 9 por minuto no teste (antes cerca de 40).
+- Ele não busca ovelhas com o curral cheio nem durante a missão de ovelhas; se a água o prende na volta, atravessa nadando.
+- Testes: 26 passaram; build ok; no navegador: resgate tardio, 2 min de coleta, cantos do mapa e pausa na missão.

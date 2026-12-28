@@ -31,7 +31,7 @@ export { MAPA, REGIOES, ORIGEM } from './mapa.js';
 export const CURRAL = { cx: 19.5, cz: 15.5, lado: 1.5, passo: 0.4, max: 5, esquerda: 18 }; // cresce `passo` tiles por Nv do território, até `max`; não passa de x=`esquerda` (casa e casinha)
 
 // Max, o border collie. custo = ativar a casinha; carga = ovelhas por viagem; ossos = quantos viram montaria.
-export const MAX = { custo: 60, carga: 3, velocidade: 4.6, entrega: 0.5, alcance: 1.3, ossos: 3, montaria: 15, contato: 1.2 };
+export const MAX = { custo: 120, carga: 3, velocidade: 3, descanso: 16, entrega: 0.5, alcance: 1.3, ossos: 3, montaria: 15, contato: 1.2 };
 
 // Melhorias: `max` é o total na campanha inteira, liberado aos poucos (1/3 por território).
 // Somados: 12 níveis no amarelo, 22 no vermelho e 34 no preto.

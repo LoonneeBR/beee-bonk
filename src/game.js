@@ -972,7 +972,7 @@ export function criarJogo(cena, ui, mundo) {
   const max = criarMax({
     cena, ui, regioes: REGIOES_INFO, casaCurral: mundo.casa,
     get estado() { return estado; }, get pastor() { return pastor; }, get curral() { return curral; },
-    get ovelhas() { return ovelhas; }, get saqueadores() { return saqueadores; },
+    get ovelhas() { return ovelhas; }, get saqueadores() { return saqueadores; }, get curralCheio() { return curralCheio(); },
     marcar: (def) => marcadores.push(criarMarcador(def)),
     criarAlcance, removerAlcance, oferecerUso, efeito, flutuar, erguer,
     guardar: (o) => guardar(o, true),

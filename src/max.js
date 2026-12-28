@@ -43,6 +43,7 @@ export function criarMax(jogo) {
   }
 
   function soltarOvelhas() {
+    if (cao) cao.voltando = false;
     for (const o of levadas) { o.modo = 'solta'; o.espera = 1; }
     levadas = [];
   }
@@ -51,6 +52,8 @@ export function criarMax(jogo) {
     cao = bicho('max_parado', p.x + 0.2, p.z + 0.5, 0.8);
     cao.alvo = null;
     cao.parado = 0;
+    cao.descanso = 0;
+    cao.voltando = false; // com o lote fechado, entrega tudo antes de buscar mais
   }
 
   /* ---------- armadilha e casinha ---------- */
@@ -63,8 +66,11 @@ export function criarMax(jogo) {
       regiaoPresa = ids[Math.floor(Math.random() * ids.length)];
       return;
     }
-    if (e.territorio < 1) return;
-    const p = portaDaCasinha();
+    if (e.territorio >= 1) montarCasa();
+  }
+  /** Casinha ao lado do curral, com a placa de ativação (ou o cão, se já foi paga). */
+  function montarCasa() {
+    const e = jogo.estado, p = portaDaCasinha();
     casinha = bicho('casinha', p.x, p.z - 0.3, 1);
     if (e.maxAtivo) criarCao();
     else jogo.marcar({ tipo: 'ativar', papel: 'max', nome: 'Casa do Max', x: p.x, z: p.z + 1.2 });
@@ -90,7 +96,8 @@ export function criarMax(jogo) {
     jogo.efeito('dust', x, 0, z, 1.6);
     som.vitoria();
     ui.banner('Você soltou o Max! ❤', '#ff8fb0');
-    ui.avisar('A partir do território vermelho ele ganha uma casinha ao lado do curral.');
+    if (jogo.estado.territorio >= 1) montarCasa();
+    ui.avisar(casinha ? 'A casinha do Max está ao lado do curral!' : 'A partir do território vermelho ele ganha uma casinha ao lado do curral.');
   }
 
   function ativarCasa() {
@@ -106,8 +113,8 @@ export function criarMax(jogo) {
     const dx = alvo.x - a.x, dz = alvo.z - a.z, d = Math.hypot(dx, dz);
     if (d < 0.05) return d;
     const k = Math.min(d, MAX.velocidade * dt) / d;
-    if (alturaEm(MAPA, a.x + dx * k, a.z) !== null) a.x += dx * k;
-    if (alturaEm(MAPA, a.x, a.z + dz * k) !== null) a.z += dz * k;
+    if (a.atravessa || alturaEm(MAPA, a.x + dx * k, a.z) !== null) a.x += dx * k;
+    if (a.atravessa || alturaEm(MAPA, a.x, a.z + dz * k) !== null) a.z += dz * k;
     a.y += ((alturaEm(MAPA, a.x, a.z) ?? a.y) - a.y) * Math.min(1, dt * 10);
     if (Math.abs(dx) > 0.1) a.b.lado = Math.sign(dx);
     return d;
@@ -118,18 +125,25 @@ export function criarMax(jogo) {
     if (e.rebanhoSalvo) soltarOvelhas(); // o que sobra no mapa é a munição contra o chefe
     const livre = (o) => o.modo === 'solta' && !o.dourada && !o.bomba && o.y > -0.3 && !(o.maxEvita > e.tempo);
     if (cao.alvo && !livre(cao.alvo)) cao.alvo = null;
-    if (!e.rebanhoSalvo && levadas.length < MAX.carga && !cao.alvo) {
+    cao.descanso -= dt;
+    // não busca ovelha com o rebanho salvo, o curral cheio (nada de ponto de graça) ou na missão de ovelhas
+    const pode = !e.rebanhoSalvo && !jogo.curralCheio && e.missao?.tipo !== 'ovelhas' && cao.descanso <= 0 && !cao.voltando;
+    if (!pode) cao.alvo = null;
+    if (pode && levadas.length < MAX.carga && !cao.alvo) {
       cao.alvo = jogo.ovelhas.filter(livre).sort((a, b) => dist(a, cao) - dist(b, cao))[0] ?? null;
       cao.parado = 0;
     }
     const curral = jogo.curral, meio = { x: curral.x + curral.w / 2, z: curral.z + curral.d / 2 };
     const porta = portaDaCasinha();
-    const destino = levadas.length >= MAX.carga || (!cao.alvo && levadas.length) ? meio : cao.alvo ?? { x: porta.x + 0.2, z: porta.z + 0.5 };
+    const casa = { x: porta.x + 0.2, z: porta.z + 0.5 };
+    if (levadas.length >= MAX.carga || (!cao.alvo && levadas.length)) cao.voltando = true;
+    const destino = cao.voltando ? meio : cao.alvo ?? casa;
     const antes = { x: cao.x, z: cao.z };
     const falta = andar(cao, destino, dt);
     const andou = dist(antes, cao) > MAX.velocidade * dt * 0.3;
+    cao.parado = andou || falta < 0.6 ? 0 : cao.parado + dt;
+    if (cao.atravessa && alturaEm(MAPA, cao.x, cao.z) !== null && andou) cao.atravessa = false;
     if (cao.alvo && destino === cao.alvo) {
-      cao.parado = andou ? 0 : cao.parado + dt;
       if (falta < 0.6) {
         cao.alvo.modo = 'max';
         levadas.push(cao.alvo);
@@ -138,12 +152,20 @@ export function criarMax(jogo) {
       } else if (cao.parado > 2) { // água no caminho: esquece esta por um tempo
         cao.alvo.maxEvita = e.tempo + 12;
         cao.alvo = null;
+        cao.parado = 0;
       }
+    } else if (cao.parado > 1.5) { // voltando e preso pela água: nada até a outra margem
+      cao.atravessa = true;
+      cao.parado = 0;
     }
     espera -= dt;
-    if (levadas.length && espera <= 0 && dentro(curral, cao.x, cao.z)) {
+    if (cao.voltando && levadas.length && espera <= 0 && dentro(curral, cao.x, cao.z)) {
       espera = MAX.entrega;
       jogo.guardar(levadas.shift());
+      if (!levadas.length) {
+        cao.voltando = false;
+        cao.descanso = MAX.descanso;
+      }
     }
     cao.b.usar(andou ? 'max_corre' : 'max_parado');
     posicionar(cao, dt, 12);
