@@ -1,11 +1,11 @@
 // HUD e telas. Não contém regras de jogo: só mostra estado e devolve escolhas.
 import { sortearMelhorias, tetoMelhoria, totalOvelhas, ovelhasLiquidas, comboMult, resumoPontos, comboVisual, vidaCritica } from './logic.js';
 import { desenharLetreiro, milhar } from './letreiro.js';
-import { MISSAO, PONTOS } from './config.js';
+import { MISSAO, PONTOS, MAX } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const TERRITORIOS = ['Amarelo', 'Vermelho', 'Preto'];
-const TELAS = ['capa', 'menu', 'confirma', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over', 'territorio'];
+const TELAS = ['capa', 'menu', 'confirma', 'tutorial', 'about', 'rank', 'options', 'pause', 'upgrade', 'loja', 'final', 'over', 'territorio', 'novidades'];
 const tempo = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 /** Nível das melhorias em barrinhas: cheias = nível atual, vazias = o que falta até o máximo. */
@@ -59,6 +59,10 @@ export function criarUI() {
       $('#perdidas').hidden = !e.perdidas;
       $('#perdidas').textContent = `(-${e.perdidas})`;
       $('#bonks').textContent = e.bonks;
+      // ossos da Caveira (3 viram montaria); montado, mostra o tempo que resta
+      const osso = e.montado > 0 ? `${Math.ceil(e.montado)}s` : `${e.ossos}/${MAX.ossos}`;
+      $('#chipOsso').hidden = !(e.ossos || e.montado > 0 || e.territorio >= 1);
+      if ($('#ossos').textContent !== osso) $('#ossos').textContent = osso;
       $('#moedas').textContent = e.moedas;
       // textos e combo só tocam no DOM quando mudam
       const dizer = (id, texto) => { const n = $(id); if (n.textContent !== texto) n.textContent = texto; };
@@ -233,7 +237,7 @@ export function criarUI() {
       (sim ? api.aceitar : api.recusar)?.();
     },
     /** Chegada a um território novo. O botão só libera depois de um instante, para ninguém pular sem querer. */
-    novoTerritorio({ nome, cor, torre, fita, sub, perigos }) {
+    novoTerritorio({ nome, cor, torre, fita, sub, perigos, novidades }) {
       $('#territorio').style.setProperty('--cor', cor);
       $('#terrTitulo').className = `fita ${fita}`;
       $('#terrTitulo').textContent = `Território ${nome}`;
@@ -253,10 +257,12 @@ export function criarUI() {
       ui.pausado = true;
       ui.mostrar('territorio');
       setTimeout(() => { botao.disabled = false; }, 2000);
-      botao.onclick = () => {
+      const voltar = () => {
         ui.pausado = false;
         ui.mostrar(null);
       };
+      $('#btnNovidades').onclick = voltar;
+      botao.onclick = novidades ? () => ui.mostrar('novidades') : voltar;
     },
     fecharLoja() {
       if (ui.tela !== 'loja') return;

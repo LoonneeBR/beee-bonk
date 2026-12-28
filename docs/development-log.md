@@ -233,3 +233,11 @@
 - O mosteiro passa a nascer nos 3 territórios: há uma bênção em cada um (dash, pulo duplo e impacto).
 - No território amarelo, o primeiro terreno comprado traz sempre o comerciante; nos demais segue o sorteio.
 - Testes: 26 passaram; build ok. No navegador (estado forçado): 1ª compra trouxe o comerciante; no 3º território o monge abriu a loja de bênçãos.
+
+## 2026-12-28 — Companheiro Max, ossos e montaria
+- Caveira (missões e corrida das torres) só a partir do território vermelho; cada missão cumprida larga um osso.
+- Max (`src/max.js`): preso num terreno sorteado; solto ao ficar no círculo. A partir do vermelho tem casinha a oeste da casa do curral; ativar custa 60 e ele leva até 3 ovelhas por viagem (não contam para a missão). Quem não o soltar encontra a armadilha de novo no território seguinte.
+- Montaria: 3 ossos (com o Max salvo) dão 15 s montado, um pulo extra, invencibilidade e atropelamento de inimigos (conta como acerto). O chefe não leva dano.
+- Curral cresce só até x=18, para não cobrir as casas. Três cartões novos na chegada ao vermelho.
+- Servidor do ranking: sem mudança (entregas e atropelamentos entram nos contadores já validados).
+- Testes: 26 passaram; build ok. No navegador (estado forçado): resgate, casinha, coleta, ossos, montaria, pulo, curral 5x5, portal montado e cartões em 1024x768, 740x360 e 375x812. Não testado: partida jogada, aparelho real, chefe contra a montaria.

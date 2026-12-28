@@ -74,7 +74,7 @@ export function trazerPara(layout, regiao, tipo) {
 /** Retângulo do curral no nível de melhoria informado. */
 export function curralNo(nivel) {
   const lado = Math.min(CURRAL.max, CURRAL.lado + CURRAL.passo * nivel);
-  return { x: CURRAL.cx - lado / 2, z: CURRAL.cz - lado / 2, w: lado, d: lado };
+  return { x: Math.max(CURRAL.esquerda, CURRAL.cx - lado / 2), z: CURRAL.cz - lado / 2, w: lado, d: lado };
 }
 
 /** Nível máximo de uma melhoria até o território atual (0 = primeiro): fatia do total da campanha. */

@@ -284,7 +284,7 @@ function ligarMenus() {
     else if (ui.tela === 'loja') ui.fecharLoja();
     else if (ui.tela === 'pause') continuar();
     else if (['options', 'rank', 'about', 'tutorial'].includes(ui.tela)) ui.mostrar(ui.tela === 'tutorial' ? 'menu' : voltarPara);
-    else if (!['upgrade', 'over', 'menu', 'final', 'territorio'].includes(ui.tela)) pausar();
+    else if (!['upgrade', 'over', 'menu', 'final', 'territorio', 'novidades'].includes(ui.tela)) pausar();
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 }
@@ -311,7 +311,9 @@ async function iniciar() {
     carregarFolha('arrow', 64),
     carregarFolha('tree', 192),
     carregarFolha('rock', 64),
-    carregarFolha('house', 128),
+      carregarFolha('house', 128),
+      carregarFolha('casinha', 100), carregarFolha('max_preso', 84), carregarFolha('max_parado', 84),
+      carregarFolha('max_corre', 107), carregarFolha('max_montaria', 108), carregarFolha('osso', 39), carregarFolha('coracao', 27),
   ]);
   const mundo = criarMundo(cena, tiles);
   jogo = criarJogo(cena, ui, mundo);

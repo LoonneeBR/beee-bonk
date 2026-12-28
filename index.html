@@ -23,6 +23,7 @@
       <span class="chip" title="Ovelhas salvas / total para encher o curral (entre parênteses, as que morreram)"><img src="./ui/i_sheep.png" alt="Ovelhas salvas"><b id="flock">0</b><em id="perdidas" hidden></em></span>
       <span class="chip" title="Moedas: compre terrenos, torre e dash"><img src="./ui/i_coin.png" alt="Moedas"><b id="moedas">0</b></span>
             <span class="chip" title="Bonks"><img src="./ui/i_hammer.png" alt="Bonks"><b id="bonks">0</b></span>
+      <span class="chip" id="chipOsso" hidden title="Ossos da Caveira: com 3, o Max vira montaria"><img src="./ui/i_osso.png" alt="Ossos"><b id="ossos">0/3</b></span>
     </div>
     <div id="placar" title="Pontos ganhos; o bônus multiplica no fim da partida">
       <canvas id="placarTitulo" class="letreiro" role="img"></canvas>
@@ -88,7 +89,7 @@
   <section class="tela" id="tutorial" hidden>
     <h2 class="fita fita-amarela">Como jogar</h2>
     <div class="painel madeira largo">
-      <div id="dicas">
+      <div id="dicas" class="dicas">
         <article class="dica">
           <div class="figura">
             <span class="so-teclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><br><kbd class="longa">Espaço</kbd></span>
@@ -109,6 +110,31 @@
         </article>
       </div>
       <button id="btnOk" class="botao vermelho grande" type="button">OK</button>
+    </div>
+  </section>
+
+  <!-- cartões das mecânicas novas, ao chegar no território vermelho -->
+  <section class="tela" id="novidades" hidden>
+    <h2 class="fita fita-azul">Novidades</h2>
+    <div class="painel madeira largo">
+      <div class="dicas">
+        <article class="dica">
+          <div class="figura"><img src="./sprites/casinha.png" alt=""></div>
+          <h3>1. Casa do Max</h3>
+          <p>Salvou o cão? Pague a casinha ao lado do curral: ele junta ovelhas para você, sem assustá-las e sem se ferir.</p>
+        </article>
+        <article class="dica">
+          <div class="figura"><img src="./ui/caveira.png" alt=""><img src="./ui/i_osso.png" alt=""></div>
+          <h3>2. A Caveira</h3>
+          <p>Ela agora traz missões. Fique parado no círculo para ouvir. Cumpriu: ouro e um osso no chão.</p>
+        </article>
+        <article class="dica">
+          <div class="figura"><img src="./ui/montaria.png" alt=""></div>
+          <h3>3. Montaria</h3>
+          <p>Com 3 ossos, monte o Max salvo: um pulo a mais e, por 15 s, invencível derrubando quem encostar.</p>
+        </article>
+      </div>
+      <button id="btnNovidades" class="botao vermelho grande" type="button">Vamos!</button>
     </div>
   </section>
 
