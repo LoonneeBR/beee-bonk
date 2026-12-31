@@ -255,3 +255,5 @@
 - Impacto: câmera treme e árvores, casas, construções, torres e portal pulam em onda.
 - Arte recortada dos dois desenhos enviados; versões vermelha e preta por troca de cores.
 - Testes: 26 passaram; build ok. No navegador (estado forçado): dano parado, fuga andando, platô, chefe preto, reinício no ar, 375x812. Não testado: partida jogada, aparelho real.
+
+- 2026-12-30: salto do chefe aprovado pelo usuário no localhost e publicado.
