@@ -247,3 +247,10 @@
 - Casinha custa 120 (antes 60). Max leva 3 ovelhas, descansa 16 s: cerca de 9 por minuto no teste (antes cerca de 40).
 - Ele não busca ovelhas com o curral cheio nem durante a missão de ovelhas; se a água o prende na volta, atravessa nadando.
 - Testes: 26 passaram; build ok; no navegador: resgate tardio, 2 min de coleta, cantos do mapa e pausa na missão.
+
+## 2026-12-30 — Salto do chefe
+- Novo golpe: canaliza (1,1 s), sai do mapa, alvo vermelho segue o pastor (1,2 s) e trava (1,15 s + 0,3 s de queda). Raio 2,6; 1 de dano; o salto termina sempre em "Cansado".
+- Recarga de 9 s (6,3 s furioso); o primeiro sai uns 3 s depois de o chefe surgir.
+- Impacto: câmera treme e árvores, casas, construções, torres e portal pulam em onda.
+- Arte recortada dos dois desenhos enviados; versões vermelha e preta por troca de cores.
+- Testes: 26 passaram; build ok. No navegador (estado forçado): dano parado, fuga andando, platô, chefe preto, reinício no ar, 375x812. Não testado: partida jogada, aparelho real.

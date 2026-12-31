@@ -10,6 +10,7 @@ const DEGRAU = 0.15;
 const geoFlecha = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); // deitada, ponta para +x
 const acaso = (a, b) => a + Math.random() * (b - a);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const SALTO = ['canaliza', 'sobe', 'alvo', 'queda', 'impacto']; // fases do salto do chefe
 
 // Regiões compráveis: onde fica o edifício (x,z) e a placa de compra do terreno (px,pz) na ilha inicial.
 // Cada partida sorteia que edifício nasce em cada uma (ver sortearConstrucoes).
@@ -38,7 +39,7 @@ export function criarJogo(cena, ui, mundo) {
   let pastor, trilha, mods, estado, curral = curralNo(0);
   // o risco (Arquearia) acelera as ondas até o fim da partida
   const ondaAtual = () => ondaEm(estado.tempoTerr + 60 * estado.territorio, CFG.maxSaqueadores, { ...terr(), risco: estado.risco });
-  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], aneisCorrida = [], caveira = null, caveiraProx = 0, flutuantes = [];
+  let marcadores = [], construcoes = [], torres = [], portal = null, chefe = null, minas = [], alvoSalto = null, onda = null, tremor = 0, aneisCorrida = [], caveira = null, caveiraProx = 0, flutuantes = [];
   let usaveis = []; // o que está ao alcance neste quadro: só o mais próximo carrega
   const carga = { chave: null, t: 0, trava: null, avisado: null };
 
@@ -289,6 +290,9 @@ export function criarJogo(cena, ui, mundo) {
     flutuantes.forEach(removerFlutuante);
     flutuantes = [];
     if (portal) removerPortal();
+    removerAlvo();
+    assentar();
+    tremor = 0;
     if (chefe) { remover(chefe); chefe.rotulo.mesh.parent?.remove(chefe.rotulo.mesh); chefe.rotulo.descartar(); }
     ovelhas = [];
     fila = [];
@@ -423,12 +427,12 @@ export function criarJogo(cena, ui, mundo) {
     const o = ib >= 0 ? fila.splice(ib, 1)[0] : ult >= 0 ? fila.splice(ult, 1)[0] : null;
     if (!o) return marteladaSemOvelha();
     // mira híbrida: o inimigo clicado tem prioridade; sem clique em inimigo, vai no mais próximo
-    let alvo = escolhido && (escolhido === chefe || saqueadores.includes(escolhido)) && escolhido.vida > 0 ? escolhido : null;
+    let alvo = escolhido && ((escolhido === chefe && !chefe.noAr) || saqueadores.includes(escolhido)) && escolhido.vida > 0 ? escolhido : null;
     if (!alvo) {
       let menor = CFG.alcanceArremesso;
       for (const s of saqueadores) if (s.vida > 0 && dist(s, pastor) < menor) { menor = dist(s, pastor); alvo = s; }
       // o chefe só entra na mira automática quando pode levar dano, ou quando não há mais ninguém
-      if (chefe && dist(chefe, pastor) < (chefe.fase === 'cansado' || !alvo ? menor : 0)) alvo = chefe;
+      if (chefe && !chefe.noAr && dist(chefe, pastor) < (chefe.fase === 'cansado' || !alvo ? menor : 0)) alvo = chefe;
     }
     const longe = alvo ? dist(alvo, pastor) || 1 : 1;
     const d = alvo ? { x: (alvo.x - pastor.x) / longe, z: (alvo.z - pastor.z) / longe } : dir;
@@ -568,7 +572,7 @@ export function criarJogo(cena, ui, mundo) {
       const n = empurrar(s);
       if (n) golpear(s, n[0], n[1], forca, 0);
     }
-    if (chefe && chefe.fase !== 'morto') {
+    if (chefe && chefe.fase !== 'morto' && !chefe.noAr) {
       const n = empurrar(chefe);
       if (n) mover(chefe, n[0] * 1.6, n[1] * 1.6);
     }
@@ -648,7 +652,7 @@ export function criarJogo(cena, ui, mundo) {
     o.vy -= CFG.gravidade * 0.35 * dt;
     o.y += o.vy * dt;
     o.sprite.plano.rotation.z += 14 * dt * o.sprite.lado;
-    if (chefe && chefe.fase !== 'morto' && o.ultimo !== chefe && dist(chefe, o) < 1.2 && Math.abs(chefe.y - o.y) < 2) {
+    if (chefe && chefe.fase !== 'morto' && !chefe.noAr && o.ultimo !== chefe && dist(chefe, o) < 1.2 && Math.abs(chefe.y - o.y) < 2) {
       acertarChefe(o);
       return;
     }
@@ -1387,7 +1391,7 @@ export function criarJogo(cena, ui, mundo) {
     for (const torre of torres) {
       torre.recarga -= dt;
       let alvo, menor = CAMPANHA.torre.alcance;
-      for (const s of chefe ? [...saqueadores, chefe] : saqueadores) {
+      for (const s of chefe && !chefe.noAr ? [...saqueadores, chefe] : saqueadores) {
         if (s.vida <= 0 || s.tonto > 0.5) continue;
         const d = dist(s, torre);
         if (d < menor) { menor = d; alvo = s; }
@@ -1582,7 +1586,7 @@ export function criarJogo(cena, ui, mundo) {
   }
   function atualizarSetas() {
     if (portal && portal.estado !== 'selado') apontar(setaPortal, PORTAL, 3.5, 2.1); else setaPortal.visible = false;
-    if (chefe && chefe.fase !== 'morto') apontar(setaChefe, chefe, 6, 1.7); else setaChefe.visible = false;
+    if (chefe && chefe.fase !== 'morto' && !chefe.noAr) apontar(setaChefe, chefe, 6, 1.7); else setaChefe.visible = false;
     const c = estado.corrida;
     const prox = c?.estado === 'ativa' ? c.pontos.filter((t) => !t.passou).sort((a, b) => dist(a, pastor) - dist(b, pastor))[0] : null;
     if (prox) apontar(setaCorrida, prox, 2.5, 2.5); else setaCorrida.visible = false;
@@ -1625,7 +1629,7 @@ export function criarJogo(cena, ui, mundo) {
     portal.estado = 'selado';
     const p = pontoEmTerra(pastor, 8);
     const c = ator(`lanceiro_idle_${terr().id}`, p.x, p.z, 0.8, 0.8);
-    Object.assign(c, { vida: terr().chefeVida, max: terr().chefeVida, fase: 'andar', tFase: 0, flash: 0, dx: 1, dz: 0, bateu: false, rotulo: new Rotulo('Lanceiro') });
+    Object.assign(c, { vida: terr().chefeVida, max: terr().chefeVida, fase: 'andar', tFase: 0, flash: 0, dx: 1, dz: 0, bateu: false, recargaSalto: CAMPANHA.salto.primeiro, noAr: false, rotulo: new Rotulo('Lanceiro') });
     cena.add(c.rotulo.mesh);
     chefe = c;
     efeito('explosao', c.x, c.y, c.z, 1.6);
@@ -1639,7 +1643,7 @@ export function criarJogo(cena, ui, mundo) {
     chefe.fase = fase;
     chefe.tFase = 0;
     chefe.bateu = false;
-    const txt = { andar: chefe.furia ? ['Furioso!', '#ff4a3a'] : ['Lanceiro', '#fff6df'], mira: ['Cuidado!', '#ff7b6b'], investida: ['!!!', '#ff7b6b'], cansado: ['Cansado', '#8dff9a'] }[fase];
+    const txt = { andar: chefe.furia ? ['Furioso!', '#ff4a3a'] : ['Lanceiro', '#fff6df'], mira: ['Cuidado!', '#ff7b6b'], investida: ['!!!', '#ff7b6b'], canaliza: ['Canalizando!', '#ffd84a'], cansado: ['Cansado', '#8dff9a'] }[fase];
     if (txt) chefe.rotulo.definir(...txt);
   }
 
@@ -1688,17 +1692,161 @@ export function criarJogo(cena, ui, mundo) {
     ui.banner('Chefe derrotado!', '#8dff9a');
   }
 
+  /* ---------- salto do chefe: alvo no chão, queda e onda de choque ---------- */
+  function criarAlvo() {
+    const R = CAMPANHA.salto.raio;
+    const mat = (opacity) => new THREE.MeshBasicMaterial({ color: 0xff3b2f, transparent: true, opacity, depthTest: false, depthWrite: false });
+    const g = new THREE.Group();
+    const borda = new THREE.Mesh(new THREE.RingGeometry(R - 0.14, R, 64).rotateX(-Math.PI / 2), mat(0.95));
+    const cheio = new THREE.Mesh(new THREE.CircleGeometry(R, 64).rotateX(-Math.PI / 2), mat(0.28));
+    borda.renderOrder = cheio.renderOrder = 4; // desenhado por cima de platôs: o aviso nunca se esconde
+    g.add(cheio, borda);
+    g.userData = { cheio, borda };
+    cena.add(g);
+    return g;
+  }
+  function removerAlvo() {
+    if (!alvoSalto) return;
+    cena.remove(alvoSalto);
+    for (const m of alvoSalto.children) { m.geometry.dispose(); m.material.dispose(); }
+    alvoSalto = null;
+  }
+  /** Mostra ou esconde o chefe inteiro (ele sai do mapa durante o salto). */
+  function chefeVisivel(v) {
+    chefe.sprite.mesh.visible = chefe.sombra.visible = chefe.rotulo.mesh.visible = v;
+  }
+  /** Aproxima o desenho da câmera sem mudar onde ele aparece: os anéis do impacto não somem no chão. */
+  function adiantar(c) {
+    c.sprite.mesh.position.set(c.x, c.y + 0.4, c.z + 0.46);
+  }
+  function atualizarSalto(c, dt) {
+    const S = CAMPANHA.salto;
+    const folha = `salto_${terr().id}`;
+    const quadro = (i) => { c.sprite.usar(folha); c.sprite.fixar((i + 0.5) / 6); };
+    const solo = () => alturaEm(MAPA, c.x, c.z) ?? 0;
+    if (c.fase === 'canaliza') { // carrega a lança: três quadros, tremendo cada vez mais
+      const k = c.tFase / S.canaliza;
+      c.sprite.lado = Math.sign(pastor.x - c.x) || 1;
+      quadro(Math.min(2, Math.floor(k * 3)));
+      c.sombra.position.set(c.x, solo() + 0.02, c.z);
+      adiantar(c);
+      c.sprite.mesh.position.x += Math.sin(estado.tempo * 55) * 0.07 * k;
+      c.rotulo.mesh.position.set(c.x, c.y + 3.1, c.z);
+      if (c.tFase >= S.canaliza) {
+        c.noAr = true;
+        efeito('dust', c.x, c.y + 0.3, c.z, 2.2);
+        som.pulo();
+        mudarFase('sobe');
+      }
+    } else if (c.fase === 'sobe') {
+      const k = Math.min(1, c.tFase / S.sobe);
+      quadro(2);
+      c.sombra.visible = c.rotulo.mesh.visible = false;
+      c.sprite.mesh.position.set(c.x, c.y + 16 * k * k, c.z);
+      if (k >= 1) {
+        chefeVisivel(false);
+        alvoSalto = criarAlvo();
+        mudarFase('alvo');
+      }
+    } else if (c.fase === 'alvo') { // o alvo persegue o pastor e depois trava (pisca e enche)
+      const trava = c.tFase >= S.persegue;
+      if (!trava && alturaEm(MAPA, pastor.x, pastor.z) !== null) {
+        c.x = pastor.x;
+        c.z = pastor.z;
+        c.y = solo();
+      }
+      const total = S.persegue + S.travado + S.queda;
+      marcarAlvo(c, c.tFase / total, trava);
+      if (c.tFase >= S.persegue + S.travado) {
+        chefeVisivel(true);
+        c.sombra.visible = c.rotulo.mesh.visible = false;
+        mudarFase('queda');
+      }
+    } else if (c.fase === 'queda') {
+      const k = Math.min(1, c.tFase / S.queda);
+      quadro(3);
+      c.sprite.mesh.position.set(c.x, c.y + 14 * (1 - k * k), c.z);
+      marcarAlvo(c, (S.persegue + S.travado + c.tFase) / (S.persegue + S.travado + S.queda), true);
+      if (k >= 1) {
+        impactar(c);
+        mudarFase('impacto');
+      }
+    } else if (c.fase === 'impacto') {
+      quadro(c.tFase < S.impacto * 0.55 ? 4 : 5);
+      adiantar(c);
+      c.rotulo.mesh.visible = false;
+      if (c.tFase >= S.impacto) {
+        c.rotulo.mesh.visible = true;
+        c.sprite.usar(`lanceiro_idle_${terr().id}`);
+        mudarFase('cansado'); // o salto sempre termina numa brecha para o jogador
+      }
+    }
+  }
+  function marcarAlvo(c, progresso, trava) {
+    alvoSalto.position.set(c.x, c.y + 0.07, c.z);
+    alvoSalto.userData.cheio.scale.setScalar(Math.max(0.05, Math.min(1, progresso)));
+    alvoSalto.userData.borda.material.opacity = trava ? 0.6 + 0.4 * Math.sign(Math.sin(estado.tempo * 30)) : 0.8;
+  }
+  function impactar(c) {
+    removerAlvo();
+    c.noAr = false;
+    chefeVisivel(true);
+    // só a distância no chão conta: pular no lugar não escapa (dash e montaria continuam protegendo)
+    if (dist(c, pastor) <= CAMPANHA.salto.raio) dano(c);
+    for (const o of ovelhas) {
+      const d = dist(c, o) || 1;
+      if (o.modo === 'solta' && d < CAMPANHA.salto.raio + 1) soltar(o, ((o.x - c.x) / d) * 6, ((o.z - c.z) / d) * 6);
+    }
+    for (let i = 0; i < 6; i++) efeito('dust', c.x + Math.cos(i * 1.05) * 2, c.y + 0.2, c.z + Math.sin(i * 1.05) * 1.6, 1.8);
+    efeito('explosao', c.x, c.y, c.z, 1.6);
+    som.explosao();
+    abalar(c);
+  }
+  /** Onda do impacto: a câmera treme e tudo que está de pé sobe e desce, do centro para fora. */
+  function abalar(origem) {
+    assentar();
+    const alvos = [
+      ...mundo.enfeites(),
+      ...construcoes.flatMap((k) => (k.monge ? [k.b.mesh, k.monge.mesh] : [k.b.mesh])),
+      ...torres.map((t) => t.arqueiro.mesh),
+      ...minas.map((m) => m.b.mesh),
+      ...(portal ? [portal.b.mesh] : []),
+      ...(max.casinha ? [max.casinha.b.mesh] : []),
+    ];
+    onda = { t: 0, itens: alvos.map((mesh) => ({ mesh, y0: mesh.position.y, atraso: Math.hypot(mesh.position.x - origem.x, mesh.position.z - origem.z) / 22 })) };
+    tremor = 0.45;
+  }
+  function assentar() {
+    for (const i of onda?.itens ?? []) i.mesh.position.y = i.y0;
+    onda = null;
+  }
+  function atualizarOnda(dt) {
+    tremor = Math.max(0, tremor - dt * 0.9);
+    if (!onda) return;
+    onda.t += dt;
+    let ativo = false;
+    for (const { mesh, y0, atraso } of onda.itens) {
+      const t = onda.t - atraso;
+      mesh.position.y = y0 + (t > 0 && t < 0.45 ? Math.sin((t / 0.45) * Math.PI) * 0.55 : 0);
+      if (t < 0.45) ativo = true;
+    }
+    if (!ativo) assentar();
+  }
+
   /** Lanceiro: anda até perto, mira (aviso), investe em linha reta e descansa. Só é vulnerável descansando. */
   function atualizarChefe(dt) {
     const c = chefe;
     if (!c) return;
     const L = CAMPANHA.lanceiro;
-    const noChao = gravidade(c, dt);
+    const saltando = SALTO.includes(c.fase);
+    const noChao = saltando ? true : gravidade(c, dt);
     c.tFase += dt;
     c.flash = Math.max(0, c.flash - dt);
     const dx = pastor.x - c.x, dz = pastor.z - c.z, d = Math.hypot(dx, dz) || 1;
     c.rotulo.mesh.position.set(c.x, c.y + 2.6, c.z);
     c.sprite.plano.rotation.z = c.flash > 0 ? Math.sin(estado.tempo * 60) * 0.12 : 0;
+    if (saltando) return atualizarSalto(c, dt);
+    c.recargaSalto -= dt;
     if (c.fase === 'andar') {
       c.sprite.lado = Math.sign(dx) || 1;
       c.sprite.usar(`lanceiro_run_${terr().id}`);
@@ -1706,7 +1854,12 @@ export function criarJogo(cena, ui, mundo) {
       const ax = c.x, az = c.z;
       if (d > 4) mover(c, (dx / d) * v * dt, (dz / d) * v * dt);
       if (Math.hypot(c.x - ax, c.z - az) < v * dt * 0.3 && d > 4 && noChao) c.vy = CFG.pulo; // preso: pula
-      if (c.tFase > 1.4 && d < 7) {
+      // salto: pronto a cada tantos segundos, de qualquer distância (é o jeito dele alcançar quem foge)
+      if (c.tFase > 1 && c.recargaSalto <= 0) {
+        c.recargaSalto = CAMPANHA.salto.recarga * (c.furia ? 0.7 : 1);
+        mudarFase('canaliza');
+        som.chefe();
+      } else if (c.tFase > 1.4 && d < 7) {
         // furioso: encadeia (nº do território + 2) estocadas; só descansa depois da última
         c.golpes = c.furia ? CAMPANHA.territorios.findIndex((t) => t.id === terr().id) + 2 : 1;
         c.encadeia = false;
@@ -1773,6 +1926,7 @@ export function criarJogo(cena, ui, mundo) {
     get marcadores() { return marcadores; },
     get portal() { return portal; },
     get chefe() { return chefe; },
+    get tremor() { return tremor; },
     get torres() { return torres; },
     get minas() { return minas; },
     get caveira() { return caveira; },
@@ -1822,6 +1976,7 @@ export function criarJogo(cena, ui, mundo) {
       atualizarCorrida(dt);
       atualizarCaveira(dt);
       max.atualizar(dt);
+    atualizarOnda(dt); // depois do Max, que reposiciona a casinha a cada quadro
       atualizarPortal(dt);
       resolverUso(dt, inp);
       atualizarSetas();

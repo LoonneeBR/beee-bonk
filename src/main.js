@@ -31,8 +31,10 @@ redimensionar();
 
 function enquadrar(dt, alvo) {
   foco.lerp(alvo, 1 - Math.exp(-6 * dt));
-  camera.position.set(foco.x, foco.y + 9.5 * afastamento, foco.z + 11 * afastamento);
-  camera.lookAt(foco.x, foco.y + 0.3, foco.z);
+  const t = jogo?.tremor ?? 0; // impacto do chefe
+  const tx = t * (Math.random() - 0.5), ty = t * (Math.random() - 0.5);
+  camera.position.set(foco.x + tx, foco.y + ty + 9.5 * afastamento, foco.z + 11 * afastamento);
+  camera.lookAt(foco.x + tx, foco.y + ty + 0.3, foco.z);
 }
 
 const ui = criarUI();
@@ -311,6 +313,7 @@ async function iniciar() {
     carregarFolha('arrow', 64),
     carregarFolha('tree', 192),
     carregarFolha('rock', 64),
+      ...['y', 'r', 'k'].map((c) => carregarFolha(`salto_${c}`, 236)),
       carregarFolha('house', 128),
       carregarFolha('casinha', 100), carregarFolha('max_preso', 84), carregarFolha('max_parado', 84),
       carregarFolha('max_corre', 107), carregarFolha('max_montaria', 108), carregarFolha('osso', 39), carregarFolha('coracao', 27),

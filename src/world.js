@@ -158,5 +158,8 @@ export function criarMundo(cena, folhaTiles) {
     reconstruir();
   }
 
-  return { ajustarCurral, abrir, fechar, casa };
+  /** Enfeites de pé (árvores, pedras, casa): o impacto do chefe os faz pular. */
+  const enfeites = () => Object.values(decor).flat().map(({ b }) => b.mesh);
+
+  return { ajustarCurral, abrir, fechar, casa, enfeites };
 }

@@ -1,9 +1,9 @@
 # ROADMAP — Bééé-Bonk
 
 **Status:** EM ANDAMENTO (Fases 2, 3 e 4 aguardando aprovação; 5 e 6 em andamento)
-**Próximo Passo:** você joga no computador e no celular e aponta ajustes de equilíbrio (Max: preço da casinha, ritmo da coleta, montaria; missões, corrida, boss); conferir o envio na VibeJam (meta 26/12).
+**Próximo Passo:** você joga no computador e no celular e aponta ajustes de equilíbrio (salto do chefe, Max, montaria, missões, corrida) e aprova a publicação do salto; conferir o envio na VibeJam (meta 26/12).
 **% Concluído:** 14% (1 de 7 fases aprovada; pesos iguais)
-**Atualizado em:** 2026-12-28
+**Atualizado em:** 2026-12-30
 
 ## Objetivo
 Jogo de navegador 2.5D para a Vibe Jam Dezembro 2026: um pastor cujo rebanho é a arma.
