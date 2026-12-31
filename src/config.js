@@ -62,7 +62,7 @@ export const CAMPANHA = {
   lanceiro: { mira: 0.8, investida: 0.45, velInvestida: 13, velAndar: 1.6 },
   // salto do chefe: canaliza, sai da tela, o alvo segue o pastor e trava; o tempo travado tem que dar
   // para sair do raio andando (raio / velocidade do pastor + folga)
-  salto: { raio: 2.6, canaliza: 1.1, sobe: 0.45, persegue: 1.2, travado: 1.15, queda: 0.3, impacto: 0.7, recarga: 9, primeiro: 3 },
+  salto: { raio: 2.6, canaliza: 1.1, sobe: 0.45, persegue: 1.2, travado: 1.15, queda: 0.3, impacto: 0.7, recarga: 9, primeiro: 1 },
   // Arquearia: cada nível de risco (até `max` por território) acelera as ondas; o bônus de pontos está em PONTOS.risco
   risco: { max: 3, intervalo: 0.08, teto: 1, grandao: 0.02, arqueiros: 0.5 },
   // impacto no chão (pulo + Ctrl): mergulho rápido e onda que empurra os inimigos para trás

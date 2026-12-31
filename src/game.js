@@ -1785,7 +1785,7 @@ export function criarJogo(cena, ui, mundo) {
   function marcarAlvo(c, progresso, trava) {
     alvoSalto.position.set(c.x, c.y + 0.07, c.z);
     alvoSalto.userData.cheio.scale.setScalar(Math.max(0.05, Math.min(1, progresso)));
-    alvoSalto.userData.borda.material.opacity = trava ? 0.6 + 0.4 * Math.sign(Math.sin(estado.tempo * 30)) : 0.8;
+    alvoSalto.userData.borda.material.opacity = trava ? 0.8 + 0.2 * Math.sign(Math.sin(estado.tempo * 30)) : 0.85;
   }
   function impactar(c) {
     removerAlvo();
@@ -1839,7 +1839,7 @@ export function criarJogo(cena, ui, mundo) {
     if (!c) return;
     const L = CAMPANHA.lanceiro;
     const saltando = SALTO.includes(c.fase);
-    const noChao = saltando ? true : gravidade(c, dt);
+    const noChao = c.noAr ? true : gravidade(c, dt); // canalizando ou no impacto ele continua no chão
     c.tFase += dt;
     c.flash = Math.max(0, c.flash - dt);
     const dx = pastor.x - c.x, dz = pastor.z - c.z, d = Math.hypot(dx, dz) || 1;

@@ -31,7 +31,7 @@ redimensionar();
 
 function enquadrar(dt, alvo) {
   foco.lerp(alvo, 1 - Math.exp(-6 * dt));
-  const t = jogo?.tremor ?? 0; // impacto do chefe
+  const t = rodando ? jogo.tremor : 0; // impacto do chefe (parado no fim de jogo ou na pausa)
   const tx = t * (Math.random() - 0.5), ty = t * (Math.random() - 0.5);
   camera.position.set(foco.x + tx, foco.y + ty + 9.5 * afastamento, foco.z + 11 * afastamento);
   camera.lookAt(foco.x + tx, foco.y + ty + 0.3, foco.z);
