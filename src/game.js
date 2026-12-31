@@ -1912,8 +1912,21 @@ export function criarJogo(cena, ui, mundo) {
     desenhar(pastor, dt, 10);
   }
 
+  /** Só no localhost (?boss=1, 2 ou 3): pula direto para a luta do chefe, com as melhorias do mapa. */
+  function testarChefe(territorio) {
+    estado.territorio = territorio;
+    for (const m of MELHORIAS) estado.niveis[m.id] = tetoMelhoria(m, territorio);
+    estado.dash = estado.pulo2 = estado.impacto = true;
+    ui.dashLiberado(true);
+    ui.impactoLiberado(true);
+    estado.rebanhoSalvo = true; // sem inimigos comuns; as ovelhas soltas são a munição
+    abrirPortal();
+    invocarChefe();
+  }
+
   return {
     reiniciar,
+    testarChefe: import.meta.env.DEV ? testarChefe : undefined, // fora do build publicado
     passeio,
     get curral() { return curral; },
     get pastor() { return pastor; },

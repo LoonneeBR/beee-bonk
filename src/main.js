@@ -103,7 +103,7 @@ function comecar() {
   ui.pausado = false;
   jogo.reiniciar();
   sessaoOnline = null;
-  iniciarPartidaOnline().then((id) => { sessaoOnline = typeof id === 'string' ? id : null; });
+  if (!(import.meta.env.DEV && location.search.includes('boss'))) iniciarPartidaOnline().then((id) => { sessaoOnline = typeof id === 'string' ? id : null; });
   emPartida(true);
   ui.avisar('Junte o rebanho!');
 }
@@ -201,6 +201,13 @@ function ligarMenus() {
     balidoDaCapa();
     if (matchMedia('(pointer: coarse)').matches && !document.fullscreenElement) telaCheia();
     ui.mostrar('menu');
+    // atalho de teste, só no localhost: http://localhost:5199/?boss=1 (2 = vermelho, 3 = preto)
+    const boss = import.meta.env.DEV && new URLSearchParams(location.search).get('boss');
+    if (boss !== false && boss !== null) {
+      comecar();
+      sessaoOnline = null; // partida de teste nunca vai para o ranking global
+      jogo.testarChefe(Math.min(2, Math.max(0, (Number(boss) || 1) - 1)));
+    }
   };
   $('#capa').onclick = entrar;
   addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') entrar(); });
